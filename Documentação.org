@@ -1,275 +1,275 @@
-📚 Wiki de Implantação: Plataforma Educatech / Startup XYZ na AWS
+=📚 Wiki de Implantação: Plataforma Educatech / Startup XYZ na AWS=
 
-Esta wiki fornece um guia passo a passo para a implantação completa da arquitetura Serverless da aplicação Educatech / Startup XYZ na nuvem Amazon Web Services (AWS).
+=Esta wiki fornece um guia passo a passo para a implantação completa da arquitetura Serverless da aplicação Educatech / Startup XYZ na nuvem Amazon Web Services (AWS).=
 
-📋 Sumário
+=📋 Sumário=
 
-Visão Geral da Arquitetura
+=Visão Geral da Arquitetura=
 
-Pré-requisitos e Ferramentas
+=Pré-requisitos e Ferramentas=
 
-Estratégia de Segurança (Backend-First)
+=Estratégia de Segurança (Backend-First)=
 
-Opção A: Implantação via AWS CloudFormation
+=Opção A: Implantação via AWS CloudFormation=
 
-Opção B: Implantação via AWS CDK (TypeScript)
+=Opção B: Implantação via AWS CDK (TypeScript)=
 
-Publicação e Configuração do Frontend
+=Publicação e Configuração do Frontend=
 
-Plano de Testes e Validação de Segurança
+=Plano de Testes e Validação de Segurança=
 
-Monitoramento, Maintenance e Estimativa de Custos
+=Monitoramento, Maintenance e Estimativa de Custos=
 
-1. Visão Geral da Arquitetura
+=1. Visão Geral da Arquitetura=
 
-A solução utiliza uma topologia 100% serverless, garantindo alta disponibilidade, escala automática e baixo custo operacional.
+=A solução utiliza uma topologia 100% serverless, garantindo alta disponibilidade, escala automática e baixo custo operacional.=
 
-[ Usuário / Web App ] 
-         │
-         ├─── (1. Autenticação/JWT) ─────────► [ Amazon Cognito ]
-         │                                            │
-         ├─── (2. Requisições HTTP com JWT) ─────────┤
-         ▼                                            ▼
-[ AWS CloudFront ] ──► [ Amazon API Gateway (REST) ] ── (Valida JWT na Borda)
-                               │
-                               ▼
-                        [ AWS Lambda ]
-                       (Lógica de Negócio)
-                         │           │
-         ┌───────────────┘           └──────────────┐
-         ▼                                          ▼
-[ Amazon DynamoDB ]                       [ Amazon S3 (Documentos) ]
-(Metadados e Estado)                       - Bloqueio de Acesso Público
-                                           - Criptografia SSE-S3
-                                           - Transição Lifecycle para Glacier
+=[ Usuário / Web App ] =
+         =│=
+         =├─── (1. Autenticação/JWT) ─────────► [ Amazon Cognito ]=
+         =│                                            │=
+         =├─── (2. Requisições HTTP com JWT) ─────────┤=
+         =▼                                            ▼=
+=[ AWS CloudFront ] ──► [ Amazon API Gateway (REST) ] ── (Valida JWT na Borda)=
+                               =│=
+                               =▼=
+                        =[ AWS Lambda ]=
+                       =(Lógica de Negócio)=
+                         =│           │=
+         =┌───────────────┘           └──────────────┐=
+         =▼                                          ▼=
+=[ Amazon DynamoDB ]                       [ Amazon S3 (Documentos) ]=
+=(Metadados e Estado)                       - Bloqueio de Acesso Público=
+                                           =- Criptografia SSE-S3=
+                                           =- Transição Lifecycle para Glacier=
 
 
-Componentes Chave:
+=Componentes Chave:=
 
-Amazon Cognito (User Pool): Gerencia cadastro, login, MFA e emissão de tokens JWT (ID Token).
+=Amazon Cognito (User Pool): Gerencia cadastro, login, MFA e emissão de tokens JWT (ID Token).=
 
-Amazon API Gateway (REST API): Expõe endpoints protegidos via CognitoUserPoolsAuthorizer e aplica regras de throttling.
+=Amazon API Gateway (REST API): Expõe endpoints protegidos via CognitoUserPoolsAuthorizer e aplica regras de throttling.=
 
-AWS Lambda (Node.js 20.x): Processa requisições de upload, listagem, busca e exclusão lógica.
+=AWS Lambda (Node.js 20.x): Processa requisições de upload, listagem, busca e exclusão lógica.=
 
-Amazon DynamoDB: Armazena metadados e status dos documentos (chave de partição: userId, chave de ordenação: documentId).
+=Amazon DynamoDB: Armazena metadados e status dos documentos (chave de partição: userId, chave de ordenação: documentId).=
 
-Amazon S3: Armazena os arquivos físicos sob o prefixo privado de cada usuário (usuario-id/documento.pdf), com políticas de transição do ciclo de vida (S3 Glacier Instant Retrieval / Deep Archive).
+=Amazon S3: Armazena os arquivos físicos sob o prefixo privado de cada usuário (usuario-id/documento.pdf), com políticas de transição do ciclo de vida (S3 Glacier Instant Retrieval / Deep Archive).=
 
-AWS WAFv2: Protege a API contra ataques comuns de camada web (OWASP Top 10).
+=AWS WAFv2: Protege a API contra ataques comuns de camada web (OWASP Top 10).=
 
-2. Pré-requisitos e Ferramentas
+=2. Pré-requisitos e Ferramentas=
 
-Antes de iniciar a implantação, certifique-se de ter instalado e configurado em seu ambiente local:
+=Antes de iniciar a implantação, certifique-se de ter instalado e configurado em seu ambiente local:=
 
-AWS CLI (versão 2.x) configurado com credenciais válidas:
+=AWS CLI (versão 2.x) configurado com credenciais válidas:=
 
-aws configure
+=aws configure=
 
 
-Node.js (v18.x ou v20.x) e npm / npx.
+=Node.js (v18.x ou v20.x) e npm / npx.=
 
-Python 3.9+ (para execução dos scripts de apoio e deploy de frontend).
+=Python 3.9+ (para execução dos scripts de apoio e deploy de frontend).=
 
-AWS CDK CLI (caso escolha a implantação via CDK):
+=AWS CDK CLI (caso escolha a implantação via CDK):=
 
-npm install -g aws-cdk
+=npm install -g aws-cdk=
 
 
-3. Estratégia de Segurança (Backend-First)
+=3. Estratégia de Segurança (Backend-First)=
 
-Conforme a arquitetura de segurança proposta:
+=Conforme a arquitetura de segurança proposta:=
 
-Frontend não confiavel: Nenhuma regra de autorização ou validação de permissões é delegada ao navegador do usuário.
+=Frontend não confiavel: Nenhuma regra de autorização ou validação de permissões é delegada ao navegador do usuário.=
 
-Derivação estrita de identidade: O identificador do usuário (userId) é obrigatoriamente extraído das claims do token JWT (sub) validado pelo API Gateway e recebido no contexto do Lambda (event.requestContext.authorizer.claims.sub).
+=Derivação estrita de identidade: O identificador do usuário (userId) é obrigatoriamente extraído das claims do token JWT (sub) validado pelo API Gateway e recebido no contexto do Lambda (event.requestContext.authorizer.claims.sub).=
 
-Isolamento de Recursos (Mitigação de IDOR / OWASP A01): As consultas ao DynamoDB e o armazenamento no S3 utilizam o userId do token como partição. Qualquer tentativa de acessar dados de outro usuário retorna HTTP 404.
+=Isolamento de Recursos (Mitigação de IDOR / OWASP A01): As consultas ao DynamoDB e o armazenamento no S3 utilizam o userId do token como partição. Qualquer tentativa de acessar dados de outro usuário retorna HTTP 404.=
 
-4. Opção A: Implantação via AWS CloudFormation
+=4. Opção A: Implantação via AWS CloudFormation=
 
-Esta abordagem utiliza a especificação declarativa contida no modelo educatech.yaml.
+=Esta abordagem utiliza a especificação declarativa contida no modelo educatech.yaml.=
 
-Passo 1: Validar o Template
+=Passo 1: Validar o Template=
 
-aws cloudformation validate-template --template-body file://educatech.yaml
+=aws cloudformation validate-template --template-body file://educatech.yaml=
 
 
-Passo 2: Executar a Implantação da Stack
+=Passo 2: Executar a Implantação da Stack=
 
-Execute o comando de criação da stack especificando o ambiente (dev, staging ou prod):
+=Execute o comando de criação da stack especificando o ambiente (dev, staging ou prod):=
 
-aws cloudformation deploy \
-  --template-file educatech.yaml \
-  --stack-name educatech-backend-dev \
-  --parameter-overrides Environment=dev \
-  --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM \
-  --region us-east-2
+=aws cloudformation deploy \=
+  =--template-file educatech.yaml \=
+  =--stack-name educatech-backend-dev \=
+  =--parameter-overrides Environment=dev \=
+  =--capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM \=
+  =--region us-east-2=
 
 
-Passo 3: Obter as Saídas (Outputs)
+=Passo 3: Obter as Saídas (Outputs)=
 
-Após a conclusão do deploy, extraia as variáveis necessárias para o frontend:
+=Após a conclusão do deploy, extraia as variáveis necessárias para o frontend:=
 
-aws cloudformation describe-stacks \
-  --stack-name educatech-backend-dev \
-  --query "Stacks[0].Outputs" \
-  --output table \
-  --region us-east-2
+=aws cloudformation describe-stacks \=
+  =--stack-name educatech-backend-dev \=
+  =--query "Stacks[0].Outputs" \=
+  =--output table \=
+  =--region us-east-2=
 
 
-5. Opção B: Implantação via AWS CDK (TypeScript)
+=5. Opção B: Implantação via AWS CDK (TypeScript)=
 
-Caso o repositório utilize a infraestrutura como código em CDK (lib/docs-stack.ts):
+=Caso o repositório utilize a infraestrutura como código em CDK (lib/docs-stack.ts):=
 
-Passo 1: Instalar Dependências
+=Passo 1: Instalar Dependências=
 
-npm install
+=npm install=
 
 
-Passo 2: Inicializar o Ambiente CDK (Bootstrap)
+=Passo 2: Inicializar o Ambiente CDK (Bootstrap)=
 
-Executado apenas uma vez por conta/região na AWS:
+=Executado apenas uma vez por conta/região na AWS:=
 
-npx cdk bootstrap aws://SEU_ACCOUNT_ID/us-east-2
+=npx cdk bootstrap aws://SEU_ACCOUNT_ID/us-east-2=
 
 
-Passo 3: Sintetizar e Implantar
+=Passo 3: Sintetizar e Implantar=
 
-# Verifica os recursos que serão gerados
-npx cdk synth
+=# Verifica os recursos que serão gerados=
+=npx cdk synth=
 
-# Realiza o deploy na conta AWS
-npx cdk deploy DocsStack --require-approval broadening
+=# Realiza o deploy na conta AWS=
+=npx cdk deploy DocsStack --require-approval broadening=
 
 
-6. Publicação e Configuração do Frontend
+=6. Publicação e Configuração do Frontend=
 
-O frontend da aplicação Educatech é composto por arquivos estáticos (index.html, app.js, styles.css e config.js).
+=O frontend da aplicação Educatech é composto por arquivos estáticos (index.html, app.js, styles.css e config.js).=
 
-Passo 1: Gerar o Arquivo config.js Real
+=Passo 1: Gerar o Arquivo config.js Real=
 
-Método 1: Automático (Recomendado)
+=Método 1: Automático (Recomendado)=
 
-Execute o script de automação fornecido no repositório:
+=Execute o script de automação fornecido no repositório:=
 
-python3 tools/deploy_frontend.py deploy --stack educatech-backend-dev --region us-east-2
+=python3 tools/deploy_frontend.py deploy --stack educatech-backend-dev --region us-east-2=
 
 
-Método 2: Preenchimento Manual
+=Método 2: Preenchimento Manual=
 
-Edite o arquivo config.js na raiz da aplicação web preenchendo os IDs retornados pelos Outputs do CloudFormation / CDK:
+=Edite o arquivo config.js na raiz da aplicação web preenchendo os IDs retornados pelos Outputs do CloudFormation / CDK:=
 
-// config.js - Arquivo estático público no navegador
-window.EDUCATECH_CONFIG = Object.freeze({
-  userPoolId: 'us-east-2_AbCdEfGhI',
-  clientId: '1h2j3k4l5m6n7o8p9q0r1s2t3u',
-  apiEndpoint: 'https://abc123xyz.execute-api.us-east-2.amazonaws.com/dev',
-  environment: 'dev'
-});
+=// config.js - Arquivo estático público no navegador=
+=window.EDUCATECH_CONFIG = Object.freeze({=
+  =userPoolId: 'us-east-2_AbCdEfGhI',=
+  =clientId: '1h2j3k4l5m6n7o8p9q0r1s2t3u',=
+  =apiEndpoint: 'https://abc123xyz.execute-api.us-east-2.amazonaws.com/dev',=
+  =environment: 'dev'=
+=});=
 
 
-⚠️ Atenção: Nunca insira credenciais de acesso (Secret Key, senhas ou chaves privadas) no arquivo config.js.
+=⚠️ Atenção: Nunca insira credenciais de acesso (Secret Key, senhas ou chaves privadas) no arquivo config.js.=
 
-Passo 2: Sincronizar Arquivos com o Bucket S3 do Frontend
+=Passo 2: Sincronizar Arquivos com o Bucket S3 do Frontend=
 
-# Obtenha o nome do bucket a partir dos Outputs
-BUCKET_NAME=$(aws cloudformation describe-stacks \
-  --stack-name educatech-backend-dev \
-  --query "Stacks[0].Outputs[?OutputKey=='FrontendS3Bucket'].OutputValue" \
-  --output text)
+=# Obtenha o nome do bucket a partir dos Outputs=
+=BUCKET_NAME=$(aws cloudformation describe-stacks \=
+  =--stack-name educatech-backend-dev \=
+  =--query "Stacks[0].Outputs[?OutputKey=='FrontendS3Bucket'].OutputValue" \=
+  =--output text)=
 
-# Envie os arquivos estáticos para o S3
-aws s3 sync . s3://$BUCKET_NAME/ \
-  --exclude "*" \
-  --include "index.html" \
-  --include "app.js" \
-  --include "config.js" \
-  --include "styles.css" \
-  --delete
+=# Envie os arquivos estáticos para o S3=
+=aws s3 sync . s3://$BUCKET_NAME/ \=
+  =--exclude "*" \=
+  =--include "index.html" \=
+  =--include "app.js" \=
+  =--include "config.js" \=
+  =--include "styles.css" \=
+  =--delete=
 
 
-Passo 3: Invalidar Cache do CloudFront (Opcional)
+=Passo 3: Invalidar Cache do CloudFront (Opcional)=
 
-Para garantir que as atualizações cheguem imediatamente aos usuários:
+=Para garantir que as atualizações cheguem imediatamente aos usuários:=
 
-DISTRIBUTION_ID=$(aws cloudfront list-distributions \
-  --query "DistributionList.Items[?Origins.Items[0].DomainName=='$BUCKET_NAME.s3.amazonaws.com'].Id" \
-  --output text)
+=DISTRIBUTION_ID=$(aws cloudfront list-distributions \=
+  =--query "DistributionList.Items[?Origins.Items[0].DomainName=='$BUCKET_NAME.s3.amazonaws.com'].Id" \=
+  =--output text)=
 
-aws cloudfront create-invalidation \
-  --distribution-id $DISTRIBUTION_ID \
-  --paths "/*"
+=aws cloudfront create-invalidation \=
+  =--distribution-id $DISTRIBUTION_ID \=
+  =--paths "/*"=
 
 
-7. Plano de Testes e Validação de Segurança
+=7. Plano de Testes e Validação de Segurança=
 
-Para homologar a implantação, realize os seguintes testes funcionais e de segurança:
+=Para homologar a implantação, realize os seguintes testes funcionais e de segurança:=
 
-Teste 1: Autenticação e Fluxo do Cognito
+=Teste 1: Autenticação e Fluxo do Cognito=
 
-Cadastre um novo usuário pelo formulário web.
+=Cadastre um novo usuário pelo formulário web.=
 
-Verifique o envio do código de confirmação por e-mail.
+=Verifique o envio do código de confirmação por e-mail.=
 
-Realize o login e confirme se o token JWT é armazenado com segurança no sessionStorage.
+=Realize o login e confirme se o token JWT é armazenado com segurança no sessionStorage.=
 
-Teste 2: Isolamento de Dados e Mitigação IDOR (OWASP A01)
+=Teste 2: Isolamento de Dados e Mitigação IDOR (OWASP A01)=
 
-Execute chamadas diretas via curl simulando um atacante tentando acessar um recurso de outro usuário:
+=Execute chamadas diretas via curl simulando um atacante tentando acessar um recurso de outro usuário:=
 
-# 1. Tentar listar documentos sem token -> Esperado: HTTP 401
-curl -i -X GET "https://<api-id>.execute-api.us-east-2.amazonaws.com/dev/documents"
+=# 1. Tentar listar documentos sem token -> Esperado: HTTP 401=
+=curl -i -X GET "https://<api-id>.execute-api.us-east-2.amazonaws.com/dev/documents"=
 
-# 2. Tentar acessar um ID de documento pertencente ao Usuário A usando a chave do Usuário B -> Esperado: HTTP 404
-curl -i -X GET "https://<api-id>.execute-api.us-east-2.amazonaws.com/dev/documents/<document-id-usuario-A>" \
-  -H "Authorization: <JWT_TOKEN_USUARIO_B>"
+=# 2. Tentar acessar um ID de documento pertencente ao Usuário A usando a chave do Usuário B -> Esperado: HTTP 404=
+=curl -i -X GET "https://<api-id>.execute-api.us-east-2.amazonaws.com/dev/documents/<document-id-usuario-A>" \=
+  =-H "Authorization: <JWT_TOKEN_USUARIO_B>"=
 
 
-Teste 3: Exclusão Lógica e Retenção (RN-04 / RN-05)
+=Teste 3: Exclusão Lógica e Retenção (RN-04 / RN-05)=
 
-Execute a requisição DELETE /documents/{id}.
+=Execute a requisição DELETE /documents/{id}.=
 
-Verifique se o registro no DynamoDB foi atualizado para status = 'DELETED'.
+=Verifique se o registro no DynamoDB foi atualizado para status = 'DELETED'.=
 
-Confirme que o arquivo no bucket S3 permanece intacto para processamento futuro de IA, porém não é mais retornado na API de listagem do usuário.
+=Confirme que o arquivo no bucket S3 permanece intacto para processamento futuro de IA, porém não é mais retornado na API de listagem do usuário.=
 
-8. Monitoramento, Maintenance e Estimativa de Custos
+=8. Monitoramento, Maintenance e Estimativa de Custos=
 
-Alarmes do CloudWatch Integrados:
+=Alarmes do CloudWatch Integrados:=
 
-API Gateway 5xx Errors: Dispara alerta quando ocorrem mais de 5 erros de servidor em 5 minutos.
+=API Gateway 5xx Errors: Dispara alerta quando ocorrem mais de 5 erros de servidor em 5 minutos.=
 
-Lambda Errors: Monitora exceções não tratadas nas funções de upload e processamento.
+=Lambda Errors: Monitora exceções não tratadas nas funções de upload e processamento.=
 
-Resumo Estimado de Custos (Base: 50.000 requisições/mês):
+=Resumo Estimado de Custos (Base: 50.000 requisições/mês):=
 
-Serviço
+=Serviço=
 
-Custo Mensal Estimado (USD)
+=Custo Mensal Estimado (USD)=
 
-AWS Lambda
+=AWS Lambda=
 
-~$0.25
+=~.25=
 
-Amazon API Gateway
+=Amazon API Gateway=
 
-~$1.45
+=~.45=
 
-Amazon DynamoDB (On-Demand)
+=Amazon DynamoDB (On-Demand)=
 
-~$0.10
+=~.10=
 
-Amazon S3 (Standard + Glacier)
+=Amazon S3 (Standard + Glacier)=
 
-~$13.00 (varia conforme volume armazenado)
+=~3.00 (varia conforme volume armazenado)=
 
-Amazon Cognito
+=Amazon Cognito=
 
-Categoria gratuita (até 50.000 MAUs)
+=Categoria gratuita (até 50.000 MAUs)=
 
-Total Estimado:
+=Total Estimado:=
 
-~$14.80 / mês
+=~4.80 / mês=
 
-Wiki mantida pela equipe Educatech / Startup XYZ.
+=Wiki mantida pela equipe Educatech / Startup XYZ.=
