@@ -1,1656 +1,275 @@
-=Welcome to the educatech-startupxyz wiki!=
-
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Autoria: Grupo TCC 2=
-=• Denis=
-=• Juliano=
-=• Beatriz Bicalho=
-=• Kauan=
-=• Luís Augusto=
-=• Gustavo Costa=
-=• Beatriz Vaz=
-
-=Página 2=
-
-=Parte I=
-=Artigo acadêmico traduzido para o português brasileiro=
-=Arquitetura de Segurança Imposta pelo Backend para Aplicações Web na Nuvem=
-=AWS=
-=Artigo de Nível Acadêmico · 6.040 palavras · 5 citações=
-=1. Resumo=
-=~250 palavras=
-=As aplicações web modernas implantadas em infraestrutura de nuvem dependem cada vez mais de=
-=frameworks de frontend para gerenciar as interações do usuário. Contudo, surge uma=
-=vulnerabilidade arquitetural crítica quando responsabilidades de segurança — incluindo=
-=autenticação, autorização e aplicação de regras de negócio — são delegadas às camadas do lado=
-=do cliente. Essa má alocação de confiança de segurança expõe os sistemas à manipulação, à=
-=escalada de privilégios e a vazamentos de dados que contornam completamente os controles da=
-=camada de apresentação. Este artigo argumenta que a segurança robusta de aplicações exige a=
-=implementação exclusiva de autenticação, autorização e lógica de negócio na camada de backend,=
-=apoiada por uma metodologia DevSecOps formalmente estruturada que trate a segurança como=
-=uma propriedade arquitetural intrínseca, e não como uma reflexão tardia operacional (Raffoul, 2021).=
-=Para fundamentar esse argumento, o artigo emprega um framework analítico comparativo que avalia=
-=frameworks de backend e frontend segundo três critérios principais: compatibilidade com a=
-=infraestrutura serverless da AWS, maturidade de segurança e suporte a ambientes de=
-=desenvolvimento em TypeScript e Python. As principais conclusões demonstram que a aplicação do=
-=Controle de Acesso Baseado em Papéis (RBAC) na camada de API mitiga efetivamente as=
-=vulnerabilidades de controle de acesso quebrado (A01) do OWASP Top 10, enquanto a adoção dos=
-=algoritmos Argon2id e bcrypt fornece hashing de senhas criptograficamente sólido e resistente aos=
-=vetores de ataque contemporâneos. Além disso, o artigo estabelece que as regras de negócio=
-=devem ser tratadas como artefatos arquiteturais auditáveis, formalmente documentados e=
-=versionados juntamente com o código da aplicação, a fim de garantir rastreabilidade e conformidade.=
-=A contribuição deste trabalho está em oferecer um framework estruturado e baseado em evidências=
-=para o projeto de segurança de aplicações nativas da nuvem, diretamente aplicável a projetos=
-=acadêmicos de conclusão de curso em engenharia que operam sob princípios de segurança por=
-=design. Ao consolidar a aplicação da segurança na fronteira do backend, as equipes de=
-=desenvolvimento podem alcançar reduções mensuráveis na exposição da superfície de ataque em=
-=arquiteturas serverless e distribuídas na nuvem.=
-=2. 1. Introdução=
-=~400 palavras=
-=A rápida proliferação de aplicações web hospedadas na nuvem transformou fundamentalmente o=
-=panorama do desenvolvimento e da implantação de software. Organizações de todos os portes=
-=migram cada vez mais sua infraestrutura digital para plataformas como a Amazon Web Services=
-=(AWS), atraídas pela promessa de escalabilidade, eficiência de custos e flexibilidade operacional. No=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 3=
-
-=entanto, essa adoção acelerada introduziu simultaneamente uma expansão correspondente da=
-=superfície de ataque disponível a agentes maliciosos, particularmente quando os desenvolvedores=
-=deixam de estabelecer fronteiras de confiança claras e aplicáveis entre a camada de apresentação=
-=(frontend) e a camada de lógica de negócio (backend). A dependência indevida de controles do lado=
-=do cliente como mecanismo de aplicação da segurança representa um dos antipadrões arquiteturais=
-=mais persistentes e consequentes observados no desenvolvimento moderno de aplicações web=
-=(Raffoul, 2021).=
-=Este artigo defende a tese central de que uma arquitetura web segura implantada na AWS deve=
-=rejeitar categoricamente o frontend como camada significativa de aplicação de segurança. Toda=
-=validação crítica, autorização e lógica de controle de acesso deve ser delegada exclusivamente ao=
-=backend, onde os ambientes de execução permanecem sob o controle do proprietário da aplicação=
-=e não podem ser manipulados pelos usuários finais. Esse princípio não é meramente uma=
-=recomendação de boas práticas, mas um imperativo arquitetural, cuja violação expõe os sistemas a=
-=uma ampla classe de vulnerabilidades, incluindo acesso não autorizado a dados, escalada de=
-=privilégios e ataques de referência direta insegura a objetos (IDOR).=
-=Para investigar essa tese com rigor, o artigo aborda três questões de pesquisa principais. Primeiro,=
-=como os frameworks de backend devem ser avaliados e selecionados para ambientes serverless da=
-=AWS quando a maturidade de segurança é tratada como critério de primeira ordem? Segundo,=
-=como o controle de acesso baseado em papéis (RBAC) e as proteções contra IDOR podem ser=
-=aplicados no nível arquitetural, em vez de delegados a decisões tomadas durante a implementação?=
-=Terceiro, como as regras de negócio devem ser formalmente documentadas como artefatos de=
-=segurança capazes de orientar tanto os processos de desenvolvimento quanto os de auditoria?=
-=O principal objeto de análise deste estudo é o documento de prompt mestre produzido pelo Grupo 2=
-=da Escola da Nuvem, um artefato estruturado de conclusão de curso concebido para orientar=
-=estudantes de graduação na construção de uma aplicação web serverless segura na AWS. Esse=
-=documento serve simultaneamente como instrumento pedagógico e especificação técnica, o que o=
-=torna um objeto de análise acadêmica particularmente rico.=
-=A relevância acadêmica desta investigação abrange três campos que se cruzam: arquitetura de=
-=computação em nuvem, engenharia de segurança de aplicações e educação em engenharia de=
-=software em nível de projeto de conclusão de curso de graduação. Ao examinar como os princípios=
-=de segurança são codificados em documentos instrucionais, este artigo contribui para uma=
-=compreensão mais ampla de como a cultura de segurança pode ser cultivada desde as primeiras=
-=etapas da formação profissional.=
-=3. 2. Revisão da Literatura=
-=~700 palavras=
-=A segurança das aplicações web modernas repousa sobre uma filosofia arquitetural em camadas=
-=comumente chamada de defesa em profundidade. Esse princípio, amplamente documentado pelo=
-=National Institute of Standards and Technology e elaborado nas diretrizes fundamentais do OWASP,=
-=afirma que nenhum controle de segurança isolado deve ser considerado suficiente por si só. Em vez=
-=disso, múltiplos mecanismos sobrepostos — abrangendo fronteiras de rede, lógica de aplicação e=
-=camadas de persistência de dados — devem ser combinados para garantir que a falha de um único=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 4=
-
-=controle não resulte em comprometimento sistêmico. Os modelos de fronteira de confiança=
-=complementam esse princípio ao delimitar explicitamente os pontos em que os dados transitam entre=
-=zonas de confiança distintas, exigindo validação e reautenticação em cada travessia. Trabalhos=
-=acadêmicos sobre projeto seguro de software afirmam de forma consistente que violações da=
-=integridade das fronteiras de confiança representam uma das causas-raiz mais prevalentes de=
-=vulnerabilidades exploráveis em sistemas de produção (Raffoul, 2021).=
-=As arquiteturas nativas da nuvem remodelaram substancialmente o panorama da responsabilidade=
-=de segurança do backend. A adoção de padrões serverless, particularmente aqueles que utilizam o=
-=AWS API Gateway, o AWS Lambda e frameworks de infraestrutura como código, como o AWS=
-=Cloud Development Kit, introduz um modelo de responsabilidade compartilhada no qual o provedor=
-=de nuvem gerencia a segurança da infraestrutura subjacente, enquanto o desenvolvedor da=
-=aplicação mantém total responsabilidade pela lógica de autenticação, pela aplicação da autorização=
-=e pelo tratamento seguro dos dados. Pesquisas sobre arquiteturas de computação serverless=
-=destacam que a natureza stateless das invocações do Lambda exige fluxos robustos de=
-=autenticação baseados em tokens, tipicamente implementados por meio de JSON Web Tokens, já=
-=que não se pode presumir estado de sessão persistente no servidor entre requisições. Essa restrição=
-=arquitetural confere maior importância à integridade dos mecanismos de emissão e validação de=
-=tokens, bem como à configuração correta dos autorizadores do API Gateway, de modo a impedir o=
-=acesso não autorizado a endpoints.=
-=A segurança do armazenamento de senhas constitui um subdomínio crítico da pesquisa em=
-=segurança de aplicações, com um corpo substancial de literatura documentando a progressiva=
-=inadequação dos algoritmos de hashing legados. A tabela a seguir resume as propriedades=
-=comparativas dos algoritmos comumente analisados:=
-=Algoritmo Parâmetro de Custo=
-=Adaptativo=
-
-=Resistência a Ataques=
-=com GPU=
-
-=Recomendação Atual=
-
-=MD5 Não Muito baixa Obsoleto=
-=SHA-1 Não Baixa Obsoleto=
-=bcrypt Sim (fator de trabalho) Moderada Aceitável=
-=scrypt Sim (memory-hard) Alta Recomendado=
-=Argon2id Sim (memória + tempo) Muito alta Melhor prática=
-=Tabela 1: Análise comparativa de algoritmos de hashing de senhas quanto às propriedades de segurança relevantes para a=
-=resistência a ataques de força bruta e de rainbow table.=
-=MD5 e SHA-1, originalmente concebidos para verificação de integridade de dados e não para=
-=armazenamento de credenciais, não oferecem nenhuma resistência a ataques modernos de força=
-=bruta acelerados por GPU e são totalmente vulneráveis a consultas em rainbow tables=
-=pré-computadas. A introdução de algoritmos adaptativos como o bcrypt representou um avanço=
-=significativo, pois o fator de trabalho configurável permite que o custo computacional escale=
-=conforme o hardware disponível. No entanto, pesquisas posteriores demonstraram que a pegada de=
-=memória fixa do bcrypt o torna suscetível a ataques paralelizados com hardware especializado.=
-=Funções memory-hard, incluindo o scrypt e, mais recentemente, o Argon2id — vencedor da=
-=Password Hashing Competition — resolvem essa limitação ao exigir alocação substancial de=
-=memória por cálculo de hash, aumentando drasticamente o custo de ataques offline em larga=
-=escala.=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 5=
-
-=O Controle de Acesso Baseado em Papéis permanece como o paradigma de autorização dominante=
-=em contextos corporativos e de aplicações web. O modelo formal de RBAC, conforme definido na=
-=NIST Special Publication 800-192, estrutura as permissões como atributos de papéis, e não de=
-=usuários individuais, possibilitando um gerenciamento de acesso escalável e auditável. Apesar de=
-=sua clareza conceitual, as implementações de RBAC em sistemas distribuídos frequentemente=
-=apresentam configurações incorretas que dão origem a vulnerabilidades de Controle de Acesso=
-=Quebrado. O OWASP vem classificando consistentemente o Controle de Acesso Quebrado como o=
-=risco de segurança mais crítico para aplicações web, sendo a Referência Direta Insegura a Objetos=
-=(IDOR) um subpadrão particularmente prevalente, no qual os endpoints da aplicação expõem=
-=identificadores internos de objetos sem verificar se o principal solicitante possui as permissões=
-=necessárias. A literatura acadêmica sobre autorização distribuída enfatiza ainda que a lógica de=
-=aplicação deve residir no servidor e ser aplicada de maneira uniforme em todos os caminhos de=
-=execução, uma vez que os mecanismos de controle de acesso do lado do cliente são trivialmente=
-=contornáveis.=
-=O paradigma DevSecOps formaliza a integração das preocupações de segurança ao longo de todo=
-=o ciclo de vida de desenvolvimento de software, em vez de tratá-las como questões=
-=pós-implantação. Uma contribuição fundamental dessa metodologia é o tratamento das regras de=
-=negócio — incluindo políticas de autorização e restrições de validação de entrada — como artefatos=
-=de sistema explícitos, versionados e testáveis. Ao codificar os requisitos de segurança como casos=
-=de teste executáveis, as equipes de desenvolvimento criam trilhas de auditoria verificáveis que=
-=demonstram que os controles especificados foram tanto implementados quanto validados antes da=
-=liberação. Essa abordagem preenche diretamente a lacuna entre a política de segurança abstrata e=
-=o comportamento concreto do sistema, garantindo que requisitos como a imposição de=
-=complexidade de senhas e a restrição de endpoints por papel sejam continuamente verificados por=
-=meio de pipelines de testes automatizados.=
-=4. 3. Metodologia=
-=~400 palavras=
-=Este estudo emprega a análise documental qualitativa como abordagem metodológica principal,=
-=tratando o artefato de prompt mestre produzido pelo Grupo 2 da Escola da Nuvem como=
-=documento-fonte primário. Seguindo práticas consagradas de pesquisa documental, o artefato foi=
-=examinado não apenas como um conjunto de instruções, mas como um objeto de projeto=
-=estruturado que codifica intenção arquitetural, filosofia de segurança e restrições operacionais=
-=(Raffoul, 2021). Esse tratamento permite interrogar o documento tanto quanto às suas prescrições=
-=explícitas quanto às suas suposições implícitas sobre o comportamento do sistema, as relações de=
-=confiança e os contextos de implantação nativos da nuvem. O documento foi lido de forma iterativa,=
-=em múltiplas passagens analíticas, cada uma orientada a uma dimensão distinta de investigação.=
-=Foi conduzida uma avaliação comparativa de frameworks para aferir a adequação relativa das=
-=tecnologias candidatas mencionadas ou implícitas no documento. Os frameworks de backend —=
-=incluindo NestJS, FastAPI, Django, Spring Boot, Laravel e ASP.NET Core — foram avaliados=
-=segundo três dimensões principais: compatibilidade com os serviços da AWS, maturidade de=
-=segurança do ecossistema e características de suporte nativo à linguagem. Os frameworks de=
-=frontend, especificamente React, Next.js, Angular e Vue, foram avaliados com critérios análogos,=
-=com atenção adicional às capacidades de renderização no lado do servidor e à integração com os=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 6=
-
-=padrões de entrega do AWS Amplify e do CloudFront. Os critérios de avaliação foram=
-=operacionalizados como uma matriz comparativa estruturada, resumida a seguir.=
-=Framework Compatibilidade com AWS Maturidade de Segurança Ecossistema de=
-=Linguagem=
-=NestJS Alta (Lambda, ECS) Moderada–Alta TypeScript=
-=FastAPI Alta (Lambda, ECS) Moderada Python=
-=Django Moderada–Alta Alta Python=
-=Spring Boot Moderada Alta Java=
-=Next.js Alta (Amplify, CF) Moderada–Alta TypeScript/JavaScript=
-=Angular Moderada Moderada–Alta TypeScript=
-=Tabela 1: Avaliação comparativa de frameworks candidatos nas principais dimensões de seleção.=
-=Em seguida, aplicou-se codificação temática para identificar e categorizar os princípios arquiteturais=
-=recorrentes no documento. Quatro agrupamentos temáticos principais emergiram desse processo:=
-=aplicação das fronteiras de confiança, protocolos de tratamento de credenciais, formalização do=
-=controle de acesso e encapsulamento de regras de negócio. Cada tema foi codificado de forma=
-=indutiva e depois confrontado com a literatura externa para avaliar o alinhamento com as melhores=
-=práticas reconhecidas.=
-=O OWASP Top 10 foi selecionado como principal padrão de referência de vulnerabilidades por=
-=representar uma taxonomia amplamente aceita e baseada em evidências dos riscos críticos de=
-=segurança em aplicações web, permitindo a avaliação sistemática das prescrições de segurança do=
-=documento em relação a um parâmetro externo de autoridade. Todas as citações ao longo deste=
-=artigo seguem as convenções da 7a edição da APA.=
-=Reconhecem-se limitações metodológicas. A análise é limitada a um corpus de documento único, e=
-=o material-fonte é de natureza prescritiva, e não empírica, o que impede afirmações sobre o=
-=comportamento observado do sistema. Essas restrições são parcialmente mitigadas pela=
-=triangulação com literatura revisada por pares sobre arquitetura em nuvem, segurança de=
-=frameworks e padrões de projeto de serviços da AWS, assegurando que as conclusões=
-=interpretativas estejam fundamentadas para além do próprio artefato.=
-=5. 4. Resultados e Análise: Fronteiras de Confiança e Aplicação da=
-=Segurança no Backend=
-=~600 palavras=
-=Um princípio arquitetural fundamental presente em todo o documento de prompt mestre é a rejeição=
-=categórica do frontend como camada de segurança confiável. Essa posição é tecnicamente=
-=fundamentada em diversas vulnerabilidades bem estabelecidas, inerentes aos ambientes de=
-=execução do lado do cliente. Como o código do frontend é entregue e executado no navegador do=
-=usuário, ele é totalmente visível e modificável por qualquer agente suficientemente motivado.=
-=Técnicas de manipulação do DOM permitem que usuários alterem estados de interface=
-=renderizados, removam atributos disabled de elementos de formulário e contornem restrições visuais=
-=de acesso sem qualquer percepção correspondente no servidor. Além disso, a lógica JavaScript que=
-=governa a proteção de rotas ou a renderização condicional pode ser inspecionada, sobrescrita ou=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 7=
-
-=totalmente contornada com as ferramentas de desenvolvedor do navegador. A prescrição=
-=arquitetural do documento reflete, portanto, o reconhecimento de que restrições de segurança=
-=expressas apenas na camada de apresentação não oferecem proteção significativa contra entradas=
-=adversárias que alcancem os sistemas de backend.=
-=O documento prescreve que a validação de tokens de autenticação, a verificação do estado da=
-=sessão e a aplicação da lógica de negócio devem ocorrer exclusivamente nos serviços de backend.=
-=Essa prescrição se alinha estreitamente com frameworks de segurança consolidados. O OWASP=
-=Application Security Verification Standard (ASVS) exige explicitamente que todas as decisões de=
-=controle de acesso sejam tomadas em componentes confiáveis do lado do servidor, sem depender=
-=de estado fornecido pelo cliente ou de restrições no nível da interface. De modo semelhante, a NIST=
-=Special Publication 800-63 determina que as asserções de identidade sejam verificadas pelas partes=
-=confiantes por meio de mecanismos criptograficamente verificáveis, independentemente de como a=
-=interface solicitante se apresente. As diretrizes do documento são, portanto, consistentes com esses=
-=frameworks normativos, reforçando, e não contrariando, o consenso da indústria (Raffoul, 2021).=
-=O Amazon Cognito é identificado no documento como o provedor de identidade recomendado, e seu=
-=padrão de integração com o AWS API Gateway e o AWS Lambda é particularmente significativo do=
-=ponto de vista da arquitetura de segurança. Quando configurado corretamente, o API Gateway pode=
-=impor a validação de JWT emitido pelo Cognito antes que qualquer requisição alcance as funções=
-=Lambda da camada de aplicação. Isso significa que a autenticação é aplicada na camada de=
-=infraestrutura, criando um perímetro de segurança que o código da aplicação não consegue=
-=contornar inadvertidamente. A tabela a seguir resume as responsabilidades de aplicação de=
-=confiança distribuídas nessa arquitetura:=
-=Camada Componente Responsabilidade de Segurança=
-=Cliente React / Navegador Apenas renderização da interface;=
-=nenhuma aplicação de segurança=
-=Borda / Gateway AWS API Gateway Validação da assinatura do JWT,=
-=roteamento de requisições=
-=Identidade Amazon Cognito Emissão de tokens, gerenciamento de=
-
-=user pools=
-
-=Aplicação AWS Lambda Lógica de autorização, aplicação de=
-
-=regras de negócio=
-=Dados DynamoDB / RDS Acesso em nível de recurso,=
-=delimitação de consultas=
-=Tabela 1: Distribuição das responsabilidades de segurança entre as camadas arquiteturais prescritas pelo documento.=
-=Esse modelo em camadas garante que nenhum componente isolado carregue todo o ônus da=
-=segurança e que o comprometimento ou a configuração incorreta do frontend não se propague para=
-=acesso não autorizado a dados.=
-=As implicações desse modelo de confiança para o projeto de APIs são substanciais. O documento=
-=exige que cada endpoint valide de forma independente a identidade e as declarações de autorização=
-=de seu chamador, em vez de presumir que apenas usuários legítimos podem alcançar determinada=
-=rota porque a navegação do frontend restringe o acesso. Esse padrão de validação por endpoint=
-=previne uma classe de vulnerabilidades que surge quando os desenvolvedores supõem que as rotas=
-=do backend são implicitamente protegidas por bloqueios no nível da interface. Um atacante que=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 8=
-
-=constrói diretamente uma requisição HTTP contorna todo o roteamento do frontend, tornando o=
-=controle de acesso do lado do cliente arquiteturalmente ineficaz.=
-=Talvez o ponto mais crítico seja que o documento trata todas as declarações de papel e de=
-=propriedade fornecidas pelo cliente como entradas inerentemente não confiáveis. Isso aborda=
-=diretamente dois vetores de ataque prevalentes: a escalada de privilégios, na qual um usuário=
-=manipula uma requisição para reivindicar permissões elevadas não concedidas pelo provedor de=
-=identidade, e o bypass horizontal de controle de acesso, no qual um usuário acessa recursos=
-=pertencentes a outro usuário de privilégio equivalente substituindo identificadores de recursos. Ao=
-=exigir que a associação a papéis e a propriedade de recursos sejam derivadas exclusivamente de=
-=declarações de tokens do lado do servidor e de consultas a repositórios de dados autoritativos, o=
-=modelo do documento elimina a superfície de ataque que esses vetores exploram. A verificação de=
-=propriedade deve, portanto, ser realizada consultando a camada de dados com uma identidade=
-=extraída do token validado, nunca a partir de um valor fornecido no corpo da requisição ou nos=
-=parâmetros de consulta.=
-=6. 5. Resultados e Análise: Seleção de Frameworks e Compatibilidade=
-=com o Serverless da AWS=
-=~550 palavras=
-=A avaliação comparativa dos frameworks de backend revela uma abordagem fundamentada de=
-=seleção tecnológica, baseada em segurança operacional e compatibilidade de implantação, e não=
-=em meras métricas de adoção. NestJS e FastAPI emergem como os candidatos preferenciais para=
-=implantações baseadas em AWS Lambda, principalmente devido ao suporte nativo a TypeScript e=
-=Python, respectivamente — ambos runtimes de primeira classe no ambiente de execução do AWS=
-=Lambda. O NestJS oferece uma arquitetura modular orientada a decoradores que se adapta=
-=naturalmente às unidades de serviço delimitadas características das funções serverless, enquanto o=
-=design assíncrono e leve do FastAPI minimiza a latência de cold start, uma consideração de=
-=desempenho crítica em arquiteturas de nuvem orientadas a eventos. Ambos os frameworks mantêm=
-=ecossistemas de segurança ativos, com comunidades de mantenedores responsivas, garantindo que=
-=as divulgações de vulnerabilidades recebam correções oportunas — um critério que tem peso=
-=substancialmente maior do que as estatísticas brutas de download (Raffoul, 2021).=
-=A avaliação dos frameworks de frontend introduz uma distinção arquitetural importante entre React e=
-=Next.js. Enquanto o React funciona como uma biblioteca de renderização no lado do cliente, o=
-=Next.js estende essa base com renderização no lado do servidor e geração de sites estáticos,=
-=possibilitando um controle mais granular sobre a exposição de dados na fronteira de rede. Para=
-=aplicações hospedadas na AWS, o Next.js apresenta vantagens arquiteturais mensuráveis, incluindo=
-=compatibilidade com o AWS Amplify e com os padrões de distribuição do CloudFront. Crucialmente,=
-=porém, o documento sustenta que a camada de frontend ocupa uma posição de segurança não=
-=confiável, independentemente da sofisticação do framework, reforçando o princípio de que as=
-=garantias de segurança devem ser aplicadas nas camadas de backend e de infraestrutura, e não=
-=delegadas a interfaces renderizadas no cliente.=
-=Uma conclusão particularmente significativa diz respeito ao papel da compatibilidade com o AWS=
-=Cloud Development Kit (CDK) como critério diferenciador na seleção de frameworks. O alinhamento=
-=com infraestrutura como código garante que a arquitetura da aplicação e a configuração de=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 9=
-
-=implantação evoluam em conjunto, reduzindo substancialmente o desvio de configuração=
-=(configuration drift) entre os ambientes de desenvolvimento, homologação e produção. Frameworks=
-=que se integram bem às construções do CDK sustentam implantações reprodutíveis, versionadas e=
-=auditáveis — propriedades essenciais para aplicações em nuvem orientadas à conformidade. Esse=
-=critério é frequentemente ausente em estudos convencionais de comparação de frameworks, que=
-=tendem a priorizar métricas de experiência do desenvolvedor em detrimento de considerações de=
-=governança operacional.=
-=A tabela a seguir resume as dimensões de avaliação aplicadas aos principais frameworks=
-=candidatos:=
-=Framework Linguagem Suporte a SSR Compatibilidade=
-=com Lambda=
-
-=Integração com=
-=CDK=
-
-=Ecossistema de=
-=Segurança=
-=NestJS TypeScript Parcial Alta Forte Ativo=
-=FastAPI Python Não Alta Forte Ativo=
-=Next.js TypeScript Sim Moderada Moderada Ativo=
-=React JavaScript Não Baixa Limitada Moderado=
-=Tabela 1: Avaliação comparativa de frameworks candidatos nas dimensões de compatibilidade com serverless na AWS.=
-=A crítica do documento à seleção de frameworks guiada por popularidade reflete uma preocupação=
-=epistemológica mais ampla na prática de desenvolvimento nativo da nuvem. A maturidade de=
-=segurança, medida pela rapidez e consistência da resposta da comunidade na correção de falhas, e=
-=a compatibilidade com as restrições de execução serverless constituem critérios de seleção mais=
-=defensáveis do que o tamanho da comunidade isoladamente. Essa posição está alinhada com=
-=perspectivas acadêmicas emergentes sobre projeto de aplicações nativas da nuvem, que enfatizam=
-=cada vez mais a resiliência operacional e a segurança da cadeia de suprimentos em detrimento da=
-=riqueza de funcionalidades.=
-=Quando avaliadas em relação aos benchmarks atuais da indústria, as recomendações de=
-=frameworks demonstram convergência substancial com as melhores práticas articuladas na=
-=literatura de desenvolvimento de aplicações nativas da nuvem. A preferência por frameworks=
-=stateless e modulares, capazes de escalar horizontalmente com rapidez, reflete princípios=
-=arquiteturais consistentes com o AWS Well-Architected Framework e com filosofias de projeto=
-=serverless-first. Divergências menores surgem no tratamento do Next.js, em que a adoção pela=
-=indústria superou a avaliação acadêmica formal, sugerindo uma área que justifica investigação=
-=empírica adicional em pesquisas futuras.=
-=7. 6. Resultados e Análise: Segurança de Credenciais e Padrões de=
-=Hashing de Senhas=
-=~500 palavras=
-=O documento de prompt mestre estabelece um framework rigoroso de segurança de credenciais ao=
-=proibir explicitamente três práticas amplamente associadas a vazamentos de dados catastróficos: o=
-=armazenamento de senhas em texto simples, o uso de criptografia simétrica para proteção de=
-=credenciais e qualquer forma de tratamento de credenciais no lado do cliente. Essas proibições não=
-=são restrições arbitrárias, mas refletem décadas de falhas documentadas na indústria. Incidentes de=
-=grande repercussão envolvendo a exposição de milhões de credenciais de usuários tiveram=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 10=
-
-=consistentemente suas causas-raiz rastreadas a mecanismos de armazenamento inadequados, nos=
-=quais a criptografia simétrica se mostrou reversível diante do comprometimento da chave e o=
-=armazenamento em texto simples não ofereceu qualquer resistência à exfiltração do banco de=
-=dados. A postura categórica do documento contra essas práticas situa suas prescrições dentro de=
-=uma compreensão madura do panorama de ameaças que governa os sistemas modernos de=
-=autenticação (Raffoul, 2021).=
-=A principal recomendação algorítmica do documento é o Argon2id, vencedor da Password Hashing=
-=Competition concluída em 2015. O Argon2id é uma variante híbrida que combina o acesso à=
-=memória dependente de dados do Argon2d com a resistência a ataques de canal lateral do Argon2i,=
-=o que o torna tecnicamente superior para o hashing de senhas de uso geral. Sua propriedade de=
-=memory-hardness é particularmente significativa: ao exigir uma quantidade substancial de RAM=
-=durante o cálculo, o Argon2id aumenta drasticamente o custo de ataques de força bruta=
-=paralelizados executados em clusters de GPU ou em circuitos integrados de aplicação específica=
-=(ASICs). Essa característica arquitetural contraria diretamente a economia da quebra offline em larga=
-=escala, em que adversários utilizam hardware comum para testar bilhões de senhas candidatas por=
-=segundo contra hashes capturados. A recomendação do Argon2id pelo documento reflete, portanto,=
-=o alinhamento com o consenso criptográfico atual quanto à resistência a adversários com aceleração=
-=por hardware.=
-=O bcrypt é prescrito como recomendação secundária para ambientes em que o suporte ao Argon2id=
-=ainda é limitado, e sua relevância contínua merece exame. Introduzido em 1999, o bcrypt incorpora=
-=geração automática de salt e um fator de custo adaptativo que pode ser aumentado ao longo do=
-=tempo para manter a resistência conforme o poder computacional cresce. Essas propriedades=
-=sustentaram sua legitimidade por décadas de implantação. No entanto, o fator de trabalho do bcrypt=
-=opera sobre ciclos de CPU, e não sobre alocação de memória, tornando-o comparativamente mais=
-=suscetível a ataques paralelizados com GPU do que os algoritmos memory-hard. O posicionamento=
-=hierárquico do bcrypt no documento reconhece essa limitação ao mesmo tempo em que admite=
-=restrições práticas de compatibilidade em ambientes legados.=
-=Algoritmo Memory-Hard Geração de Salt Custo Adaptativo Resistência a GPU=
-=Argon2id Sim Sim Sim Alta=
-=bcrypt Não Sim Sim Moderada=
-=MD5 (obsoleto) Não Não Não Muito baixa=
-=Tabela 6: Análise comparativa dos algoritmos de hashing de senhas referenciados ou implícitos no framework de segurança=
-=de credenciais do documento.=
-=As prescrições do documento se alinham implicitamente ao OWASP Password Storage Cheat Sheet=
-=e à NIST Special Publication 800-63B, ambos os quais recomendam algoritmos memory-hard como=
-=padrão contemporâneo para o hashing de credenciais. Essa convergência reforça a legitimidade=
-=acadêmica e institucional das diretrizes do documento, fundamentando-as em frameworks de=
-=segurança revisados por pares e endossados por órgãos governamentais.=
-=Por fim, a exigência de que todo o hashing e a verificação de credenciais ocorram exclusivamente no=
-=backend é arquiteturalmente significativa para além de um mero detalhe de implementação. Essa=
-=restrição reforça diretamente o modelo mais amplo de fronteira de confiança presente em todo o=
-=documento, no qual a camada do cliente é tratada como um ambiente inerentemente não confiável.=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 11=
-
-=Realizar o hashing no cliente exporia os parâmetros do algoritmo, permitiria a pré-computação=
-=offline de tabelas de hash e comprometeria a integridade do processo de verificação no servidor. Ao=
-=ancorar as operações de credenciais dentro do perímetro confiável do backend, o documento=
-=garante que a lógica de autenticação permaneça sob condições controladas e auditáveis,=
-=consistentes com uma postura de segurança de defesa em profundidade.=
-=8. 7. Resultados e Análise: RBAC, IDOR e Mitigação do OWASP A01=
-=~550 palavras=
-=As prescrições do documento de prompt mestre sobre controle de acesso convergem para um único=
-=princípio fundamental: as decisões de autorização devem ser resolvidas exclusivamente por meio de=
-=repositórios de dados do backend, nunca por entradas fornecidas pelo cliente. Essa postura=
-=arquitetural aborda diretamente a classe de vulnerabilidades catalogadas no OWASP Top 10 A01 –=
-=Controle de Acesso Quebrado, que se classifica consistentemente como a categoria de falha de=
-=segurança mais prevalente em aplicações web. O documento prescreve o Controle de Acesso=
-=Baseado em Papéis (RBAC) como o modelo principal de autorização, no qual papéis, permissões e=
-=relações de propriedade de recursos são recuperados de fontes autoritativas do lado do servidor no=
-=momento de cada requisição. Essa abordagem elimina a superfície de ataque criada quando as=
-=aplicações delegam confiança a tokens ou parâmetros de requisição fornecidos pelo cliente, que um=
-=adversário pode manipular livremente (Raffoul, 2021).=
-=As vulnerabilidades de Referência Direta Insegura a Objetos (IDOR) representam um estudo de=
-=caso particularmente instrutivo dentro desse framework. Os ataques IDOR exploram uma suposição=
-=arquitetural comum: a de que os identificadores de recursos são efetivamente secretos ou de que as=
-=restrições da interface do frontend são suficientes para impedir o acesso não autorizado. Um=
-=atacante que descubra um identificador previsível ou enumerável — como um ID numérico de=
-=registro embutido em um endpoint de API — pode contornar todos os controles do lado do cliente ao=
-=elaborar requisições diretas ao backend. A mitigação prescrita pelo documento é a validação de=
-=propriedade no backend, na qual toda operação de recuperação de recurso confirma que o principal=
-=autenticado possui uma relação legítima com o objeto solicitado. Ao vincular o acesso ao recurso à=
-=identidade verificada, e não à obscuridade do identificador, a arquitetura elimina a superfície de=
-=ataque IDOR em sua raiz.=
-=Os user pools e identity pools do Amazon Cognito ocupam um papel significativo na estratégia de=
-=implementação de RBAC do documento. Os JSON Web Tokens (JWTs) emitidos pelo Cognito=
-=carregam declarações (claims) sobre pertencimento a grupos e atributos de identidade que podem=
-=servir como entradas para a lógica de autorização do backend. No entanto, o documento é explícito=
-=ao afirmar que essas declarações devem ser verificadas criptograficamente com base nos JSON=
-=Web Key Sets publicados pelo Cognito antes de qualquer decisão de autorização. Tratar as claims=
-=do JWT como evidentemente confiáveis, sem verificação de assinatura, introduz uma=
-=vulnerabilidade crítica, pois um atacante pode forjar ou modificar o payload do token para afirmar=
-=privilégios elevados. A declaração verificada funciona, portanto, como uma chave de consulta em=
-=tabelas de papéis do backend, e não como uma concessão autoritativa de permissão em si mesma.=
-=A tabela a seguir resume as mitigações prescritas pelo documento mapeadas em relação aos=
-=controles recomendados pelo OWASP A01:=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 12=
-
-=Controle Recomendado pelo=
-=OWASP A01=
-
-=Prescrição do Documento Mecanismo de Implementação=
-
-=Controle de acesso com negação por=
-=padrão=
-
-=Todos os recursos restritos, salvo=
-=permissão explícita=
-
-=Camada de middleware do backend=
-
-=Aplicação do estado de sessão no=
-=servidor=
-
-=Nenhum estado de autorização do=
-=cliente é considerado confiável=
-
-=Verificação do JWT do Cognito +=
-=consulta ao banco de dados=
-
-=Validação de propriedade no backend Acesso ao recurso vinculado à=
-=identidade autenticada=
-
-=Consulta de propriedade por requisição=
-
-=Registro de falhas de controle de=
-=acesso=
-
-=Tentativas não autorizadas são=
-=registradas=
-
-=Pipeline de logs centralizado=
-=Tabela 7: Mapeamento das prescrições do documento em relação às mitigações recomendadas pelo OWASP A01.=
-=Talvez a contribuição arquiteturalmente mais significativa do documento seja o enquadramento do=
-=controle de acesso como uma preocupação estrutural, e não como uma funcionalidade a ser=
-=implementada endpoint por endpoint. Quando a aplicação da autorização é incorporada às camadas=
-=fundamentais da aplicação — por meio de middleware, abstrações de serviço ou objetos de acesso=
-=a dados — os desenvolvedores de cada endpoint ficam dispensados da responsabilidade de se=
-=lembrar de aplicar verificações de acesso. Essa incorporação estrutural reduz a probabilidade de=
-=verificações inconsistentes ou omitidas, que representam o mecanismo mais comum pelo qual as=
-=vulnerabilidades de controle de acesso quebrado se manifestam em sistemas de produção. A=
-=posição do documento está alinhada à literatura consolidada de engenharia de segurança, que=
-=sustenta que as propriedades de segurança são alcançadas de forma mais confiável quando=
-=impostas pela arquitetura, e não apenas pela disciplina do desenvolvedor.=
-=9. 8. Resultados e Análise: Regras de Negócio como Artefatos=
-=Formais de Segurança=
-=~500 palavras=
-=A determinação do documento de prompt mestre de que as regras de negócio sejam documentadas=
-=como artefatos estruturados — cada um com identificadores únicos, camadas de validação=
-=designadas, mecanismos explícitos de aplicação e casos de teste associados — representa um=
-=alinhamento metodologicamente significativo com a prática formal de engenharia de requisitos. Essa=
-=abordagem espelha a filosofia de especificação estruturada defendida na IEEE 830 (Especificações=
-=de Requisitos de Software), que enfatiza que as restrições relevantes para a segurança devem ser=
-=inequívocas, verificáveis e rastreáveis ao longo de todo o ciclo de vida de desenvolvimento de=
-=software. Ao elevar as regras de negócio à condição de artefatos arquiteturais de primeira classe, o=
-=documento assegura que as restrições de segurança não sejam presumidas informalmente nem=
-=delegadas à intuição do momento da implementação, mas codificadas como compromissos=
-=verificáveis desde as etapas mais iniciais do projeto do sistema (Raffoul, 2021).=
-=Tratar as regras de negócio com esse nível de formalismo apoia diretamente os princípios de=
-=segurança por design. Quando cada regra recebe um identificador único e é vinculada a uma=
-=camada de validação responsável, a estrutura de artefatos resultante cria uma matriz de=
-=rastreabilidade explícita que conecta os requisitos de segurança aos seus pontos de implementação.=
-=Essa rastreabilidade é crítica em ambientes acadêmicos de projetos de conclusão de curso, nos=
-=quais a lacuna entre os princípios teóricos de segurança e a responsabilização prática da engenharia=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 13=
-
-=é frequentemente observada. Sem documentação formal, projetos estudantis de engenharia correm=
-=o risco de implementar restrições de segurança de maneira inconsistente, apoiando-se em=
-=conhecimento tácito que não persiste entre transições de equipe nem resiste ao escrutínio de uma=
-=auditoria. A abordagem do documento enfrenta essa vulnerabilidade ao institucionalizar a=
-=titularidade e a aplicabilidade das regras como requisitos de documentação, e não como práticas=
-=opcionais.=
-=A relação entre regras de negócio formalmente documentadas e as práticas de DevSecOps é=
-=igualmente significativa. Artefatos de regras estruturados, particularmente aqueles com casos de=
-=teste associados, servem como insumos diretos para pipelines automatizados de testes de=
-=segurança. Sistemas de integração contínua podem referenciar esses artefatos para verificar se=
-=cada regra de negócio é exercitada por pelo menos um teste automatizado, gerando um registro de=
-=conformidade auditável. Essa integração entre especificação e verificação reflete a filosofia do=
-=OWASP Application Security Verification Standard (ASVS), que organiza os requisitos de segurança=
-=em níveis verificáveis, exigindo que os controles sejam não apenas implementados, mas=
-=demonstravelmente testados.=
-=A tabela a seguir resume como a metodologia de formalização de regras de negócio do documento=
-=se mapeia em relação a padrões e práticas consolidados:=
-=Atributo do Artefato Alinhamento com a IEEE=
-
-=830=
-
-=Alinhamento com o=
-=OWASP ASVS=
-
-=Benefício DevSecOps=
-
-=Identificador Único Rastreabilidade de=
-=requisitos=
-
-=Mapeamento de referência=
-=de controles=
-
-=Vinculação automatizada de=
-=testes=
-=Camada de Validação Alocação arquitetural Verificação de defesa em=
-=profundidade=
-
-=Definição de gates do=
-=pipeline=
-
-=Mecanismo de Aplicação Especificação de restrição=
-
-=funcional=
-
-=Evidência de implementação=
-=do controle=
-
-=Gancho de monitoramento=
-=em tempo de execução=
-=Casos de Teste Associados Critérios de verificação Requisito de testabilidade Cobertura de regressão em=
-
-=CI/CD=
-
-=Tabela 1: Mapeamento dos atributos do artefato de regra de negócio em relação a padrões formais de engenharia e práticas=
-=DevSecOps.=
-=Do ponto de vista da avaliação acadêmica, a metodologia de formalização incorporada ao=
-=documento preenche uma lacuna pedagógica bem documentada. Projetos de conclusão de curso=
-=frequentemente demonstram competência teórica, mas têm desempenho inferior na=
-=responsabilização pela implementação; artefatos formais de regras de negócio criam uma classe de=
-=artefatos avaliáveis que os examinadores podem analisar independentemente do código em=
-=funcionamento. Essa decomposição da responsabilidade de segurança em unidades rastreáveis e=
-=vinculadas a identificadores também prepara os estudantes para ambientes profissionais em que a=
-=conformidade regulatória, como GDPR ou PCI-DSS, exige precisamente esse tipo de evidência=
-=estruturada. O documento funciona, portanto, não apenas como um arcabouço de projeto, mas=
-=como um instrumento pedagógico para o desenvolvimento da maturidade em engenharia na prática=
-=de especificação de segurança.=
-=10. 9. Discussão=
-=~500 palavras=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 14=
-
-=As conclusões desta análise sustentam, em conjunto, o argumento de que o documento de prompt=
-=mestre representa um framework maduro e academicamente fundamentado para a arquitetura=
-=segura de aplicações em nuvem. Em vez de tratar a segurança como uma preocupação=
-=suplementar, o documento operacionaliza os princípios de segurança por design em todas as=
-=camadas arquiteturais, incorporando-os aos critérios de decisão que orientam a seleção de=
-=tecnologias, a validação de dados e o controle de acesso. Essa abordagem se alinha a frameworks=
-=educacionais consolidados para o projeto de trabalhos de conclusão de curso, nos quais se espera=
-=que os estudantes demonstrem não apenas competência funcional, mas também discernimento de=
-=nível profissional nas escolhas de engenharia (Raffoul, 2021). A coerência do documento nessas=
-=dimensões sugere uma intenção pedagógica deliberada: cultivar a alfabetização em segurança=
-=como componente indissociável do ofício de desenvolver software.=
-=Entre as contribuições mais consequentes do documento está sua articulação explícita da aplicação=
-=das fronteiras de confiança. Ao rejeitar categoricamente os mecanismos de segurança do frontend=
-=como controles autoritativos, o documento posiciona a validação no backend como uma linha de=
-=base arquitetural inegociável. Isso não é apenas uma recomendação de boas práticas, mas um=
-=imperativo estrutural. A comunidade de engenharia de software tem historicamente tratado essa=
-=distinção como uma preocupação avançada, reservada a especialistas em segurança ou a fases de=
-=endurecimento pós-implantação. O documento desafia essa convenção, argumentando=
-=implicitamente que qualquer arquitetura que delegue decisões de confiança à camada do cliente é=
-=arquiteturalmente inadequada desde a concepção. A adoção mais ampla dessa perspectiva como=
-=padrão de base, e não como meta aspiracional, representaria um amadurecimento significativo na=
-=forma como a disciplina forma seus profissionais.=
-=O documento também navega por uma tensão genuína entre produtividade do desenvolvedor e rigor=
-=de segurança. A avaliação de frameworks guiada por critérios, embora intelectualmente rigorosa,=
-=introduz uma complexidade inicial que pode desafiar desenvolvedores acostumados a paradigmas=
-=de convenção sobre configuração. No entanto, esse investimento inicial é defensável quando=
-=medido contra os custos de longo prazo da remediação de vulnerabilidades, particularmente em=
-=ambientes nativos da nuvem, nos quais a configuração incorreta e a validação de entrada=
-=insuficiente continuam sendo causas importantes de exposição de dados. A tabela a seguir resume=
-=esse trade-off nas principais dimensões arquiteturais abordadas pelo documento:=
-=Dimensão Arquitetural Abordagem Orientada à=
-=Produtividade=
-
-=Abordagem de Rigor em=
-=Segurança=
-
-=Risco Líquido de Longo=
-=Prazo=
-
-=Seleção de Framework Padrões baseados em=
-=convenção=
-
-=Avaliação guiada por=
-=critérios=
-
-=Reduzido=
-
-=Validação de Entrada Aplicação no frontend Validação autoritativa no=
-
-=backend=
-
-=Significativamente reduzido=
-
-=Armazenamento de Senhas Algoritmos de hash rápidos Algoritmos adaptativos (p.=
-
-=ex., bcrypt)=
-
-=Reduzido=
-
-=Documentação de Regras=
-=de Negócio=
-
-=Informal ou implícita Formalmente especificada Reduzido=
-
-=Tabela 1: Comparação entre abordagens orientadas à produtividade e abordagens de rigor em segurança nas dimensões=
-=arquiteturais.=
-=Não obstante, o documento apresenta limitações notáveis como objeto de análise. Sua natureza=
-=prescritiva significa que suas recomendações não são validadas empiricamente com dados de=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 15=
-
-=desempenho em produção. Ausentes de forma crítica estão benchmarks que avaliem a sobrecarga=
-=computacional de algoritmos de hashing adaptativos sob condições de cold start em serverless, um=
-=cenário cada vez mais relevante em implantações modernas na nuvem. Além disso, a exigência de=
-=documentação formal das regras de negócio, embora sólida em princípio, pode se mostrar de difícil=
-=aplicação consistente em ambientes ágeis de desenvolvimento, nos quais os requisitos evoluem=
-=iterativamente.=
-=Essas limitações apontam para extensões produtivas do framework do documento. A integração de=
-=metodologias estruturadas de modelagem de ameaças, como o STRIDE, forneceria aos estudantes=
-=um vocabulário sistemático para antecipar vetores de ataque antes do início da implementação.=
-=Complementar isso com testes dinâmicos automatizados de segurança de aplicações (DAST) em=
-=pipelines de CI/CD transformaria a garantia de segurança de uma atividade pontual em um processo=
-=contínuo. Por fim, a incorporação de princípios de arquitetura de rede zero-trust estenderia o modelo=
-=de confiança centrado no backend do documento para abranger a comunicação entre serviços,=
-=fechando uma lacuna significativa no escopo atual do framework.=
-=11. 10. Conclusão=
-=~350 palavras=
-=Este artigo examinou o documento de prompt mestre como uma especificação de segurança=
-=abrangente para aplicações web hospedadas na AWS, demonstrando que sua abordagem=
-=arquitetural em camadas constitui um framework rigoroso e coerente para a aplicação de=
-=autenticação, autorização e validação de regras de negócio exclusivamente na camada de backend.=
-=O argumento central desenvolvido ao longo desta análise sustenta que o documento não trata a=
-=segurança como um aprimoramento opcional, mas como uma propriedade estrutural incorporada a=
-=cada decisão de projeto, da seleção de frameworks à articulação formal de regras de negócio=
-=auditáveis. Essa orientação reflete uma filosofia de segurança por design alinhada aos padrões=
-=profissionais contemporâneos da engenharia de nuvem.=
-=As principais contribuições desta análise são três. Primeiro, a avaliação dos critérios de seleção de=
-=frameworks revelou que as prescrições do documento se baseiam em fundamentação técnica=
-=demonstrável, e não em preferências arbitrárias. Segundo, a validação das recomendações de=
-=hashing de senhas em relação aos benchmarks do OWASP e do NIST confirmou que o Argon2id=
-=representa uma escolha apropriada e defensável para a proteção de credenciais em sistemas web=
-=modernos. Terceiro, o tratamento arquitetural de RBAC e da mitigação de IDOR, combinado com a=
-=formalização das regras de negócio como propriedades de segurança verificáveis, estabelece um=
-=modelo de prática de documentação que sustenta tanto a auditabilidade quanto a manutenibilidade=
-=ao longo do ciclo de vida do software (Raffoul, 2021).=
-=A importância educacional do documento merece atenção especial. Como artefato de projeto de=
-=conclusão de curso, ele modela o tipo de disciplina de engenharia de nível profissional que os=
-=programas de graduação buscam cada vez mais cultivar. Ao exigir que os estudantes raciocinem=
-=sobre restrições de segurança antes de escrever uma única linha de código, o documento prepara=
-=futuros engenheiros para funções na indústria nas quais a competência em segurança na nuvem=
-=não é meramente vantajosa, mas esperada.=
-=Diversas direções para pesquisas futuras emergem deste estudo. A avaliação empírica de=
-=desempenho do Argon2id sob as restrições de execução do AWS Lambda geraria dados de grande=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 16=
-
-=valor prático para contextos de implantação serverless. Auditorias comparativas de segurança entre=
-=NestJS e FastAPI em ambientes serverless de produção embasariam ainda mais as orientações de=
-=seleção de frameworks. Adicionalmente, estudos longitudinais sobre as taxas de adoção de=
-=DevSecOps em currículos de engenharia de graduação poderiam elucidar o impacto pedagógico=
-=mais amplo das metodologias de segurança por design.=
-=Em síntese, o ritmo crescente de adoção da nuvem em todos os setores torna a disciplina=
-=arquitetural de segurança não meramente recomendável, mas essencial. A segurança não pode ser=
-=acrescentada a posteriori a um sistema concluído; ela deve ser projetada, aplicada e verificada=
-=desde as etapas mais iniciais do ciclo de vida do software. O documento de prompt mestre, em sua=
-=abordagem sistemática e formalmente fundamentada, oferece um modelo convincente de como=
-=esse imperativo pode ser traduzido em prática tanto educacional quanto profissional.=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 17=
-
-=Parte II=
-=Implementação da Solução AWS — Gestão de Documentos para IA (Startup XYZ)=
-=Esta parte transforma a arquitetura da Figura 1 em uma implementação concreta: infraestrutura=
-=como código com AWS CDK (TypeScript), funções AWS Lambda, contrato da API, regras de=
-=negócio rastreáveis, plano de testes e estimativa de custos. Todas as decisões seguem os princípios=
-=defendidos na Parte I: o frontend nunca é uma camada de segurança, e identidade, autorização e=
-=regras de negócio são impostas exclusivamente no backend.=
-=II.1 Visão geral da arquitetura=
-
-=Figura 1: Diagrama de referência da solução (arquitetura serverless, segura e otimizada para custo).=
-=Componente Papel na solução=
-=Amazon Cognito Autenticação e gerenciamento de usuários; emite o JWT (ID token) usado em todas as=
-
-=chamadas.=
-
-=Amazon API Gateway (REST) Expõe as APIs (upload, listagem, exclusão lógica, download) e valida o JWT antes de=
-
-=invocar qualquer Lambda.=
-
-=AWS Lambda Lógica de negócio: valida entrada, deriva a identidade do token, aplica propriedade=
-
-=(ownership) e gera URLs assinadas.=
-
-=Amazon S3 Armazena os documentos sob o prefixo do usuário (ex.: usuario-123/documento.pdf), com=
-
-=Lifecycle para arquivamento.=
-
-=Amazon DynamoDB Metadados dos documentos (status, nome, tipo, data, usuário).=
-=Amazon SNS (opcional) Notificação de evento de novo arquivo.=
-=Amazon CloudWatch Logs, métricas e alarmes.=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 18=
-
-=Tabela II.1: Componentes e responsabilidades.=
-=Fluxo resumido=
-=• O usuário se autentica no Amazon Cognito e obtém um token (JWT).=
-=• Usa o token para chamar as APIs no Amazon API Gateway.=
-=• A AWS Lambda processa a requisição, valida o usuário e executa a lógica de negócio.=
-=• O arquivo é armazenado no Amazon S3 com prefixo do usuário (ex.: usuario-123/documento.pdf).=
-=• Os metadados são gravados no Amazon DynamoDB (incluindo status ativo/excluído).=
-=• Após 365 dias, o S3 Lifecycle move o objeto para o S3 Glacier Instant Retrieval.=
-=• O usuário pode listar e fazer a exclusão lógica (o arquivo continua armazenado para uso futuro da=
-=IA).=
-=II.2 Princípios da Parte I aplicados=
-=Princípio (Parte I) Aplicação nesta solução=
-=Frontend não é camada de=
-=segurança=
-
-=O app Web/Mobile apenas renderiza e envia o token; nenhuma decisão de acesso=
-=é tomada nele.=
-
-=Autenticação na borda Cognito Authorizer no API Gateway rejeita requisições sem JWT válido antes de=
-
-=chegar à Lambda.=
-
-=Identidade vem do token, nunca do=
-=corpo=
-
-=O userId é lido exclusivamente do claim sub validado; qualquer userId no corpo ou=
-=na query é ignorado.=
-
-=Mitigação de IDOR / OWASP A01 Chave de partição do DynamoDB = userId do token; recurso de outro usuário=
-
-=responde 404.=
-
-=Menor privilégio Cada Lambda recebe apenas as ações IAM de que precisa; nenhuma tem=
-
-=s3:DeleteObject.=
-
-=Regras de negócio como artefatos Seção II.7: IDs únicos, camada de validação, mecanismo de aplicação e teste=
-
-=associado.=
-
-=Tabela II.2: Mapeamento entre os princípios do artigo e a implementação.=
-=II.3 Estrutura do projeto=
-=docs-ia/=
-=bin/app.ts # entrada do CDK=
-=lib/docs-stack.ts # toda a infraestrutura (IaC)=
-=src/=
-=shared/http.ts # HttpError, json(), handle() (tratamento de erros)=
-=shared/auth.ts # getUserId(): le o claim sub validado pelo API Gateway=
-=create-document.ts # POST /documents=
-=list-documents.ts # GET /documents=
-=get-document.ts # GET /documents/{id}=
-=delete-document.ts # DELETE /documents/{id} (exclusao logica)=
-=test/ # testes unitarios, de infraestrutura e de IDOR=
-=cdk.json package.json tsconfig.json=
-=Dependências principais: aws-cdk-lib, constructs, @aws-sdk/client-s3, @aws-sdk/s3-presigned-post,=
-=@aws-sdk/s3-request-presigner, @aws-sdk/client-dynamodb, @aws-sdk/lib-dynamodb,=
-=@types/aws-lambda e esbuild (usado pelo NodejsFunction).=
-=II.4 Infraestrutura como código (AWS CDK)=
-=A stack abaixo cria todos os recursos da Figura 1. Pontos de segurança: bucket sem acesso público,=
-=TLS obrigatório, criptografia SSE-S3, regra de ciclo de vida sem expiração (retenção indefinida),=
-=Cognito com política de senha forte e MFA opcional, throttling na API e políticas IAM por função.=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 19=
-
-=// lib/docs-stack.ts=
-=import * as cdk from "aws-cdk-lib";=
-=import { Construct } from "constructs";=
-=import * as s3 from "aws-cdk-lib/aws-s3";=
-=import * as s3n from "aws-cdk-lib/aws-s3-notifications";=
-=import * as ddb from "aws-cdk-lib/aws-dynamodb";=
-=import * as cognito from "aws-cdk-lib/aws-cognito";=
-=import * as lambda from "aws-cdk-lib/aws-lambda";=
-=import { NodejsFunction } from "aws-cdk-lib/aws-lambda-nodejs";=
-=import * as apigw from "aws-cdk-lib/aws-apigateway";=
-=import * as iam from "aws-cdk-lib/aws-iam";=
-=import * as sns from "aws-cdk-lib/aws-sns";=
-=import * as cw from "aws-cdk-lib/aws-cloudwatch";=
-=const APP_ORIGIN = "https://app.startupxyz.example"; // ajuste para o seu dominio=
-=export class DocsStack extends cdk.Stack {=
-=constructor(scope: Construct, id: string, props?: cdk.StackProps) {=
-=super(scope, id, props);=
-=// ---------- S3: documentos ----------=
-=const bucket = new s3.Bucket(this, "DocsBucket", {=
-=blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,=
-=encryption: s3.BucketEncryption.S3_MANAGED, // SSE-S3=
-=enforceSSL: true, // somente HTTPS=
-=removalPolicy: cdk.RemovalPolicy.RETAIN, // nunca apagar com a stack=
-=cors: [{=
-=allowedMethods: [s3.HttpMethods.POST, s3.HttpMethods.GET],=
-=allowedOrigins: [APP_ORIGIN],=
-=allowedHeaders: ["*"],=
-=}],=
-=lifecycleRules: [{=
-=id: "archive-after-365-days",=
-=transitions: [{=
-=storageClass: s3.StorageClass.GLACIER_INSTANT_RETRIEVAL,=
-=transitionAfter: cdk.Duration.days(365),=
-=}], // sem "expiration": retencao indefinida=
-=}],=
-=});=
-=// ---------- DynamoDB: metadados ----------=
-=const table = new ddb.Table(this, "DocsTable", {=
-=partitionKey: { name: "userId", type: ddb.AttributeType.STRING },=
-=sortKey: { name: "documentId", type: ddb.AttributeType.STRING },=
-=billingMode: ddb.BillingMode.PAY_PER_REQUEST, // on-demand=
-=removalPolicy: cdk.RemovalPolicy.RETAIN,=
-=});=
-=// ---------- Cognito ----------=
-=const userPool = new cognito.UserPool(this, "UserPool", {=
-=selfSignUpEnabled: true,=
-=signInAliases: { email: true },=
-=passwordPolicy: {=
-=minLength: 12, requireLowercase: true, requireUppercase: true,=
-=requireDigits: true, requireSymbols: true,=
-=},=
-=mfa: cognito.Mfa.OPTIONAL,=
-=mfaSecondFactor: { sms: false, otp: true },=
-=accountRecovery: cognito.AccountRecovery.EMAIL_ONLY,=
-=removalPolicy: cdk.RemovalPolicy.RETAIN,=
-=});=
-=userPool.addClient("WebClient", {=
-=authFlows: { userSrp: true },=
-=generateSecret: false, // cliente publico (Web/Mobile)=
-=});=
-=// ---------- Lambdas ----------=
-=const env = {=
-=TABLE_NAME: table.tableName,=
-=BUCKET_NAME: bucket.bucketName,=
-=MAX_UPLOAD_BYTES: String(10 * 1024 * 1024),=
-=};=
-=const mkFn = (name: string, entry: string) =>=
-=new NodejsFunction(this, name, {=
-=entry, runtime: lambda.Runtime.NODEJS_20_X, memorySize: 256,=
-=timeout: cdk.Duration.seconds(10), environment: env,=
-=tracing: lambda.Tracing.ACTIVE,=
-=});=
-=const allow = (fn: NodejsFunction, actions: string[], arn: string) =>=
-=fn.addToRolePolicy(new iam.PolicyStatement({ actions, resources: [arn] }));=
-=const createFn = mkFn("CreateDocument", "src/create-document.ts");=
-=const listFn = mkFn("ListDocuments", "src/list-documents.ts");=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 20=
-=const getFn = mkFn("GetDocument", "src/get-document.ts");=
-=const deleteFn = mkFn("DeleteDocument", "src/delete-document.ts");=
-=// Menor privilegio: nenhuma funcao possui s3:DeleteObject=
-=allow(createFn, ["dynamodb:PutItem"], table.tableArn);=
-=allow(createFn, ["s3:PutObject"], bucket.arnForObjects("*")); // assina o POST=
-=allow(listFn, ["dynamodb:Query"], table.tableArn);=
-=allow(getFn, ["dynamodb:GetItem"], table.tableArn);=
-=allow(getFn, ["s3:GetObject"], bucket.arnForObjects("*")); // assina o GET=
-=allow(deleteFn, ["dynamodb:UpdateItem"], table.tableArn);=
-=allow(deleteFn, ["s3:PutObjectTagging"], bucket.arnForObjects("*"));=
-=// ---------- API Gateway ----------=
-=const api = new apigw.RestApi(this, "DocsApi", {=
-=deployOptions: {=
-=stageName: "v1", metricsEnabled: true,=
-=throttlingRateLimit: 50, throttlingBurstLimit: 100,=
-=},=
-=defaultCorsPreflightOptions: {=
-=allowOrigins: [APP_ORIGIN],=
-=allowMethods: ["GET", "POST", "DELETE"],=
-=allowHeaders: ["Authorization", "Content-Type"],=
-=},=
-=});=
-=const authorizer = new apigw.CognitoUserPoolsAuthorizer(this, "Authorizer", {=
-=cognitoUserPools: [userPool],=
-=});=
-=const secured = {=
-=authorizer, authorizationType: apigw.AuthorizationType.COGNITO,=
-=};=
-=const docs = api.root.addResource("documents");=
-=docs.addMethod("POST", new apigw.LambdaIntegration(createFn), secured);=
-=docs.addMethod("GET", new apigw.LambdaIntegration(listFn), secured);=
-=const one = docs.addResource("{id}");=
-=one.addMethod("GET", new apigw.LambdaIntegration(getFn), secured);=
-=one.addMethod("DELETE", new apigw.LambdaIntegration(deleteFn), secured);=
-=// ---------- SNS (opcional): evento de novo arquivo ----------=
-=const topic = new sns.Topic(this, "NewDocumentTopic");=
-=bucket.addEventNotification(s3.EventType.OBJECT_CREATED, new s3n.SnsDestination(topic));=
-=// ---------- CloudWatch: alarmes ----------=
-=new cw.Alarm(this, "Api5xxAlarm", {=
-=metric: api.metricServerError({ period: cdk.Duration.minutes(5) }),=
-=threshold: 5, evaluationPeriods: 1,=
-=});=
-=new cw.Alarm(this, "CreateErrorsAlarm", {=
-=metric: createFn.metricErrors({ period: cdk.Duration.minutes(5) }),=
-=threshold: 3, evaluationPeriods: 1,=
-=});=
-=new cdk.CfnOutput(this, "ApiUrl", { value: api.url });=
-=new cdk.CfnOutput(this, "UserPoolId", { value: userPool.userPoolId });=
-=}=
-=}=
-=Listagem II.1: Stack completa em AWS CDK (TypeScript).=
-=Observação: com o Cognito User Pools Authorizer sem escopos, o cliente envia o ID token no cabeçalho=
-=Authorization (valor do token, sem prefixo). O API Gateway valida assinatura, emissor e expiração; a=
-=Lambda recebe os claims já verificados em event.requestContext.authorizer.claims.=
-=II.5 Funções Lambda (backend)=
-=Módulos compartilhados=
-=// src/shared/http.ts=
-=import type { APIGatewayProxyEvent, APIGatewayProxyResult } from "aws-lambda";=
-=export class HttpError extends Error {=
-=constructor(public status: number, message: string) { super(message); }=
-=}=
-=export const json = (status: number, body: unknown): APIGatewayProxyResult => ({=
-=statusCode: status,=
-=headers: { "Content-Type": "application/json" },=
-=body: JSON.stringify(body),=
-=});=
-=type Handler = (e: APIGatewayProxyEvent) => Promise<APIGatewayProxyResult>;=
-=export const handle = (fn: Handler): Handler => async (event) => {=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 21=
-
-=try { return await fn(event); }=
-=catch (e) {=
-=if (e instanceof HttpError) return json(e.status, { error: e.message });=
-=console.error("erro interno", e); // detalhes so no log=
-=return json(500, { error: "Erro interno" });=
-=}=
-=};=
-=export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;=
-=// src/shared/auth.ts=
-=import type { APIGatewayProxyEvent } from "aws-lambda";=
-=import { HttpError } from "./http";=
-=// A identidade vem SOMENTE do claim "sub" validado pelo API Gateway.=
-=export function getUserId(event: APIGatewayProxyEvent): string {=
-=const sub = event.requestContext.authorizer?.claims?.sub;=
-=if (typeof sub !== "string" || sub.length === 0) throw new HttpError(401, "Nao autenticado");=
-=return sub;=
-=}=
-=POST /documents — solicitar upload=
-=A Lambda valida nome e tipo, gera o documentId, monta a chave sob o prefixo do usuário e devolve=
-=um presigned POST com condições de tamanho e tipo (que o S3 impõe). Em seguida registra os=
-=metadados com status ativo.=
-=// src/create-document.ts=
-=import { randomUUID } from "crypto";=
-=import { S3Client } from "@aws-sdk/client-s3";=
-=import { createPresignedPost } from "@aws-sdk/s3-presigned-post";=
-=import { DynamoDBClient } from "@aws-sdk/client-dynamodb";=
-=import { DynamoDBDocumentClient, PutCommand } from "@aws-sdk/lib-dynamodb";=
-=import { handle, json, HttpError } from "./shared/http";=
-=import { getUserId } from "./shared/auth";=
-=const s3 = new S3Client({});=
-=const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));=
-=const { TABLE_NAME, BUCKET_NAME } = process.env as Record<string, string>;=
-=const MAX_BYTES = Number(process.env.MAX_UPLOAD_BYTES);=
-=const ALLOWED = new Set([=
-="application/pdf", "text/plain", "text/markdown", "application/json",=
-="application/vnd.openxmlformats-officedocument.wordprocessingml.document",=
-=]);=
-=export const handler = handle(async (event) => {=
-=const userId = getUserId(event); // RN-02=
-=let body: any;=
-=try { body = JSON.parse(event.body ?? "{}"); }=
-=catch { throw new HttpError(400, "JSON invalido"); }=
-=const name = String(body.name ?? "");=
-=const contentType = String(body.contentType ?? "");=
-=if (!/^[\w\-][\w\-. ]{0,99}$/.test(name)) throw new HttpError(400, "Nome invalido");=
-=if (!ALLOWED.has(contentType)) throw new HttpError(415, "Tipo nao permitido"); // RN-06=
-=const documentId = randomUUID();=
-=const key = `${userId}/${documentId}/${name.replace(/ /g, "_")}`; // RN-03 (prefixo)=
-=const upload = await createPresignedPost(s3, {=
-=Bucket: BUCKET_NAME,=
-=Key: key,=
-=Fields: { "Content-Type": contentType },=
-=Conditions: [=
-=["content-length-range", 1, MAX_BYTES], // limite de tamanho no S3=
-=["eq", "$Content-Type", contentType],=
-=],=
-=Expires: 300, // RN-07=
-=});=
-=await db.send(new PutCommand({=
-=TableName: TABLE_NAME,=
-=Item: {=
-=userId, documentId, name, contentType, s3Key: key,=
-=status: "active", createdAt: new Date().toISOString(),=
-=},=
-=ConditionExpression: "attribute_not_exists(documentId)",=
-=}));=
-=return json(201, { documentId, upload }); // upload = { url, fields }=
-=});=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 22=
-=GET /documents — listar documentos do usuário=
-=// src/list-documents.ts=
-=import { DynamoDBClient } from "@aws-sdk/client-dynamodb";=
-=import { DynamoDBDocumentClient, QueryCommand } from "@aws-sdk/lib-dynamodb";=
-=import { handle, json, HttpError } from "./shared/http";=
-=import { getUserId } from "./shared/auth";=
-=const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));=
-=export const handler = handle(async (event) => {=
-=const userId = getUserId(event);=
-=// Cursor de paginacao: so o documentId e aproveitado; o userId vem SEMPRE do token.=
-=let startKey: Record<string, string> | undefined;=
-=const cursor = event.queryStringParameters?.cursor;=
-=if (cursor) {=
-=try {=
-=const { documentId } = JSON.parse(Buffer.from(cursor, "base64url").toString());=
-=if (typeof documentId !== "string") throw new Error();=
-=startKey = { userId, documentId };=
-=} catch { throw new HttpError(400, "Cursor invalido"); }=
-=}=
-=const out = await db.send(new QueryCommand({=
-=TableName: process.env.TABLE_NAME,=
-=KeyConditionExpression: "userId = :u",=
-=FilterExpression: "#s = :a", // RN-05: apenas ativos=
-=ExpressionAttributeNames: { "#s": "status" },=
-=ExpressionAttributeValues: { ":u": userId, ":a": "active" },=
-=ExclusiveStartKey: startKey,=
-=Limit: 50,=
-=}));=
-=const items = (out.Items ?? []).map(({ documentId, name, contentType, createdAt }) =>=
-=({ documentId, name, contentType, createdAt })); // nao expoe s3Key=
-=const next = out.LastEvaluatedKey=
-=? Buffer.from(JSON.stringify({ documentId: out.LastEvaluatedKey.documentId })).toString("base64url")=
-=: null;=
-=return json(200, { items, nextCursor: next });=
-=});=
-=GET /documents/{id} — detalhes e URL assinada de download=
-=// src/get-document.ts=
-=import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";=
-=import { getSignedUrl } from "@aws-sdk/s3-request-presigner";=
-=import { DynamoDBClient } from "@aws-sdk/client-dynamodb";=
-=import { DynamoDBDocumentClient, GetCommand } from "@aws-sdk/lib-dynamodb";=
-=import { handle, json, HttpError, UUID_RE } from "./shared/http";=
-=import { getUserId } from "./shared/auth";=
-=const s3 = new S3Client({});=
-=const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));=
-=export const handler = handle(async (event) => {=
-=const userId = getUserId(event);=
-=const id = event.pathParameters?.id ?? "";=
-=if (!UUID_RE.test(id)) throw new HttpError(400, "Identificador invalido");=
-=// A chave inclui o userId do TOKEN: documento de outro usuario nunca e encontrado (RN-03)=
-=const { Item } = await db.send(new GetCommand({=
-=TableName: process.env.TABLE_NAME, Key: { userId, documentId: id },=
-=}));=
-=if (!Item || Item.status !== "active") // RN-05=
-=throw new HttpError(404, "Documento nao encontrado"); // 404 (e nao 403): evita enumeracao=
-=const url = await getSignedUrl(s3, new GetObjectCommand({=
-=Bucket: process.env.BUCKET_NAME, Key: Item.s3Key,=
-=ResponseContentDisposition: `attachment; filename="${Item.name}"`,=
-=}), { expiresIn: 300 }); // RN-07=
-=return json(200, {=
-=documentId: Item.documentId, name: Item.name, contentType: Item.contentType,=
-=createdAt: Item.createdAt, downloadUrl: url,=
-=});=
-=});=
-=DELETE /documents/{id} — exclusão lógica=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 23=
-
-=O arquivo físico nunca é removido: a Lambda apenas marca o status como excluído no DynamoDB=
-=(condicionalmente, para ser idempotente e seguro) e adiciona a tag status=deleted ao objeto. Como=
-=nenhuma função possui s3:DeleteObject, a regra é garantida também pelo IAM.=
-=// src/delete-document.ts=
-=import { S3Client, PutObjectTaggingCommand } from "@aws-sdk/client-s3";=
-=import { DynamoDBClient, ConditionalCheckFailedException } from "@aws-sdk/client-dynamodb";=
-=import { DynamoDBDocumentClient, UpdateCommand } from "@aws-sdk/lib-dynamodb";=
-=import { handle, json, HttpError, UUID_RE } from "./shared/http";=
-=import { getUserId } from "./shared/auth";=
-=const s3 = new S3Client({});=
-=const db = DynamoDBDocumentClient.from(new DynamoDBClient({}));=
-=export const handler = handle(async (event) => {=
-=const userId = getUserId(event);=
-=const id = event.pathParameters?.id ?? "";=
-=if (!UUID_RE.test(id)) throw new HttpError(400, "Identificador invalido");=
-=let s3Key: string;=
-=try {=
-=const out = await db.send(new UpdateCommand({=
-=TableName: process.env.TABLE_NAME,=
-=Key: { userId, documentId: id }, // ownership pela chave (RN-03)=
-=UpdateExpression: "SET #s = :d, deletedAt = :t",=
-=ConditionExpression: "attribute_exists(documentId) AND #s = :a",=
-=ExpressionAttributeNames: { "#s": "status" },=
-=ExpressionAttributeValues: { ":d": "deleted", ":a": "active", ":t": new Date().toISOString() },=
-=ReturnValues: "ALL_NEW",=
-=}));=
-=s3Key = out.Attributes!.s3Key;=
-=} catch (e) {=
-=if (e instanceof ConditionalCheckFailedException)=
-=throw new HttpError(404, "Documento nao encontrado");=
-=throw e;=
-=}=
-=// Marca o objeto (nao o remove): o arquivo segue guardado para uso futuro da IA (RN-04)=
-=await s3.send(new PutObjectTaggingCommand({=
-=Bucket: process.env.BUCKET_NAME, Key: s3Key,=
-=Tagging: { TagSet: [{ Key: "status", Value: "deleted" }] },=
-=}));=
-=return json(200, { documentId: id, status: "deleted" });=
-=});=
-=II.6 Contrato da API=
-=Método Endpoint Descrição Respostas=
-=POST /documents Solicita upload de novo documento (requer autenticação).=
-=Corpo: name, contentType. Retorna documentId e dados do=
-=presigned POST.=
-
-=201, 400, 401,=
-=415=
-=GET /documents Lista os documentos ativos do usuário autenticado (apenas os=
-
-=seus). Parâmetro opcional: cursor.=
-
-=200, 400, 401=
-
-=GET /documents/{id} Obtém detalhes e gera URL assinada para download (se ainda=
-
-=visível ao usuário).=
-
-=200, 400, 401,=
-=404=
-=DELETE /documents/{id} Exclusão lógica (marca como deleted); não remove o arquivo=
-
-=físico.=
-
-=200, 400, 401,=
-=404=
-
-=Tabela II.3: APIs expostas via API Gateway.=
-=Upload no cliente: após receber a resposta do POST, o cliente envia um multipart/form-data=
-=diretamente ao S3 para upload.url, com todos os campos de upload.fields na ordem recebida e o=
-=arquivo como último campo (nome file).=
-=II.7 Regras de negócio como artefatos de segurança=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 24=
-
-=Seguindo a Seção 8 do artigo, cada regra possui identificador único, camada de validação,=
-=mecanismo de aplicação e teste associado, permitindo rastreabilidade e vinculação a testes=
-=automatizados.=
-=ID Regra Camada / Mecanismo Teste associado=
-=RN-01 Toda requisição exige JWT válido. API Gateway — Cognito=
-
-=Authorizer=
-
-=Chamada sem token ou com token=
-=expirado retorna 401.=
-
-=RN-02 O userId é derivado=
-=exclusivamente do claim sub.=
-
-=Lambda — getUserId() userId forjado no corpo ou na query é=
-
-=ignorado.=
-
-=RN-03 Um usuário só lista e acessa os=
-=próprios documentos.=
-
-=Lambda + DynamoDB (userId=
-=na chave) + prefixo S3=
-
-=Usuário B pede o id de um documento=
-=do usuário A: 404.=
-
-=RN-04 A exclusão é lógica; o arquivo=
-=físico nunca é removido.=
-
-=Lambda + IAM (sem=
-=s3:DeleteObject)=
-
-=Após DELETE, o objeto existe no S3 e=
-=o status é deleted.=
-
-=RN-05 Documento excluído não é listado=
-=nem baixável.=
-
-=Lambda (filtro e checagem de=
-=status)=
-
-=GET e listagem após DELETE não=
-=retornam o documento.=
-
-=RN-06 Upload apenas de tipos permitidos=
-=e até o tamanho máximo.=
-
-=Lambda + condições do=
-=presigned POST=
-
-=Tipo não permitido: 415; arquivo acima=
-=do limite: recusa do S3.=
-
-=RN-07 URLs assinadas expiram em 5=
-=minutos.=
-
-=Lambda (expiresIn / Expires ==
-=300)=
-
-=URL usada após expirar é rejeitada=
-=pelo S3.=
-
-=RN-08 Após 365 dias, objetos migram=
-=para Glacier Instant Retrieval, sem=
-=expiração.=
-
-=S3 Lifecycle (CDK) Teste de infraestrutura: regra existe e=
-
-=não possui Expiration.=
-
-=RN-09 Bucket nunca é público; tráfego=
-=somente via TLS; criptografia em=
-=repouso.=
-
-=S3 Block Public Access,=
-=enforceSSL, SSE-S3=
-
-=Teste de infraestrutura valida as=
-=propriedades do bucket.=
-
-=Tabela II.4: Regras de negócio (RN) como artefatos auditáveis.=
-=II.8 Segurança e boas práticas=
-=• Autenticação e autorização com Amazon Cognito (JWT), validadas no API Gateway e novamente=
-=na Lambda.=
-=• S3 com Block Public Access (acesso público totalmente bloqueado).=
-=• Políticas IAM restritivas (princípio do menor privilégio), por função.=
-=• Prefixo do usuário no S3 para isolamento (ex.: usuario-123/).=
-=• URLs assinadas (presigned URLs) para acesso aos arquivos, de curta duração.=
-=• Exclusão lógica (marcação em metadados/tags, mantendo o arquivo).=
-=• Ciclo de vida do S3 para transição após 12 meses para Glacier Instant Retrieval.=
-=• Logs e monitoramento com Amazon CloudWatch.=
-=• Criptografia em trânsito (HTTPS) e em repouso (SSE-S3).=
-=• Arquitetura 100% serverless e escalável.=
-=Complementos recomendados: AWS WAF no API Gateway, MFA obrigatório para usuários=
-=administrativos, validação de conteúdo (antivírus) em um passo assíncrono e logging estruturado=
-=dos acessos negados (controle de falhas de acesso do OWASP A01).=
-=II.9 Estimativa de custos (USD)=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 25=
-
-=Base de cálculo (estimativa do diagrama): 50.000 novos arquivos por mês, 1 MB cada (≈ 600=
-=GB/ano). Os valores abaixo foram transcritos da Figura 1; os preços variam e devem ser=
-=confirmados na Calculadora de Preços da AWS.=
-=Períod=
-=o=
-=Armazenamento=
-=S3 (Standard +=
-=Glacier IR)=
-
-=Requests=
-=S3=
-
-=Lambda API=
-=Gateway=
-
-=Cognito DynamoD=
-=B=
-
-=Total estimado=
-
-=1 ano ~ US$ 156 ~ US$ 2,64 ~ US$=
-=3,00=
-
-=~ US$=
-=17,50=
-
-=~ US$=
-=6,00=
-
-=~ US$=
-=1,25=
-
-=~ US$ 186=
-
-=3 anos ~ US$ 341 ~ US$ 7,10 ~ US$=
-=9,00=
-
-=~ US$=
-=52,50=
-
-=~ US$=
-=18,00=
-
-=~ US$=
-=3,75=
-
-=~ US$ 431=
-
-=5 anos ~ US$ 526 ~ US$=
-=11,60=
-
-=~ US$=
-=15,00=
-
-=~ US$=
-=87,50=
-
-=~ US$=
-=30,00=
-
-=~ US$=
-=6,25=
-
-=~ US$ 676=
-
-=Tabela II.5: Estimativa de custos acumulados.=
-=Premissas da estimativa=
-=• Arquivos de 1 MB; 50.000 uploads/mês (600 GB/ano).=
-=• Transição após 365 dias para S3 Glacier Instant Retrieval.=
-=• Preços na região us-east-1 (valores aproximados, podem variar).=
-=• Não inclui transferência de dados para a internet (download), processamento de IA, nem serviços=
-=opcionais (SNS, WAF, etc.).=
-=• Considera 3 requisições S3 por arquivo (PUT + GET + HEAD/LIST).=
-=• Custo do DynamoDB com modo on-demand e item de ~1 KB por documento.=
-=Como referência, o primeiro ano equivale a cerca de US$ 15,50 por mês em média (186 / 12).=
-=II.10 Deploy, testes e operação=
-=Deploy=
-=npm install=
-=npx cdk bootstrap # uma vez por conta/regiao=
-=npx cdk synth # revisar o template gerado=
-=npx cdk deploy # cria Cognito, S3, DynamoDB, Lambdas, API e alarmes=
-=Chamadas de exemplo (ID_TOKEN obtido via Cognito/Amplify)=
-=API=https://<api-id>.execute-api.<regiao>.amazonaws.com/v1=
-=# 1) solicitar upload=
-=curl -X POST "$API/documents" -H "Authorization: $ID_TOKEN" -H "Content-Type: application/json" \=
-=-d '{"name":"contrato.pdf","contentType":"application/pdf"}'=
-=# 2) listar=
-=curl "$API/documents" -H "Authorization: $ID_TOKEN"=
-=# 3) detalhes + URL de download=
-=curl "$API/documents/<documentId>" -H "Authorization: $ID_TOKEN"=
-=# 4) exclusao logica=
-=curl -X DELETE "$API/documents/<documentId>" -H "Authorization: $ID_TOKEN"=
-=Plano de testes=
-=• Unitários: validação de nome/tipo, cursor inválido, tratamento de erros (HttpError).=
-=• Autorização (IDOR): dois usuários de teste; B nunca lê, lista, baixa ou exclui documentos de A=
-=(sempre 404).=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 26=
-
-=• Regressão das regras: um teste por regra RN-01 a RN-09 (Tabela II.4), executado no pipeline=
-=de CI.=
-=• Infraestrutura: assertions do CDK (aws-cdk-lib/assertions) validando Block Public Access,=
-=enforceSSL, regra de Lifecycle sem Expiration e ausência de s3:DeleteObject nas políticas.=
-=• Operação: alarmes de 5xx e erros de Lambda; revisão periódica dos logs de acessos negados.=
-=II.11 Limitações e próximos passos=
-=• O registro de metadados ocorre na solicitação do upload; uploads abandonados deixam um=
-=registro ativo sem arquivo. Mitigação: confirmar via evento do S3 (Lambda que muda o status de=
-=pending para active) ou verificar com HeadObject no download.=
-=• Não há perfis/papéis administrativos nesta versão; a regra é "cada usuário acessa só o que é=
-=seu". Para RBAC, usar grupos do Cognito com verificação no backend.=
-=• A estimativa não inclui o processamento de IA nem o tráfego de saída.=
-=• Itens opcionais: SNS com consumidores, WAF, antivírus, versionamento do bucket e backup=
-=(PITR) do DynamoDB, que alteram o custo.=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 27=
-
-=Parte III=
-=Adendo — MVC, MVP e MCP aplicados à solução=
-=Nota de escopo: as siglas foram interpretadas como MVC (Model-View-Controller), MVP (nos dois sentidos=
-=usuais: Model-View-Presenter, padrão arquitetural, e Produto Mínimo Viável, escopo do projeto) e MCP=
-=(Model Context Protocol, protocolo para conectar aplicações de IA a ferramentas e dados). Se a intenção era=
-=outra, este adendo pode ser ajustado.=
-=III.1 MVC (Model-View-Controller)=
-=O MVC separa a aplicação em três responsabilidades: o Model (dados e regras de negócio), a View=
-=(apresentação) e o Controller (recebe a entrada, coordena o Model e escolhe a resposta). Na=
-=solução, o mapeamento é direto e reforça o princípio central do artigo: a segurança fica no=
-=Model/Controller (backend), nunca na View.=
-=Papel MVC Na solução AWS Responsabilidade de segurança=
-=Model Metadados no DynamoDB, conteúdo no S3 e regras=
-=RN-01 a RN-09 (camada de serviço e repositório).=
-
-=Regras de negócio, propriedade do recurso,=
-=estado (ativo/excluído).=
-
-=Controller Rotas do API Gateway e handlers Lambda (create,=
-
-=list, get, delete).=
-
-=Valida entrada, obtém a identidade do token,=
-=chama o serviço, converte erros em respostas=
-=HTTP.=
-
-=View Aplicação Web/Mobile (e a representação JSON=
-
-=devolvida pela API).=
-
-=Nenhuma: apenas apresenta dados e envia o=
-=token. Não é confiável.=
-
-=Tabela III.1: MVC mapeado para a arquitetura serverless.=
-=Na prática, recomenda-se separar dentro de cada Lambda o controller (adaptação HTTP) da regra=
-=de negócio, para facilitar testes e evitar que a lógica fique acoplada ao evento do API Gateway:=
-=// src/domain/document-service.ts (Model: regras de negocio, sem dependencia de HTTP)=
-=export interface DocumentRepository {=
-=get(userId: string, id: string): Promise<DocumentRecord | undefined>;=
-=markDeleted(userId: string, id: string): Promise<DocumentRecord | undefined>;=
-=}=
-=export class DocumentService {=
-=constructor(private repo: DocumentRepository, private storage: StoragePort) {}=
-=async softDelete(userId: string, id: string) { // RN-03, RN-04=
-=const doc = await this.repo.markDeleted(userId, id);=
-=if (!doc) throw new NotFoundError(); // ownership garantido pela chave=
-=await this.storage.tagDeleted(doc.s3Key); // nunca remove o arquivo=
-=return { documentId: id, status: "deleted" };=
-=}=
-=}=
-=// src/delete-document.ts (Controller: adapta HTTP, nao decide regras)=
-=export const handler = handle(async (event) => {=
-=const userId = getUserId(event);=
-=const id = parseUuid(event.pathParameters?.id);=
-=return json(200, await service.softDelete(userId, id));=
-=});=
-=III.2 MVP (Model-View-Presenter) e comparação com MVC=
-=No MVP, a View é passiva: ela apenas exibe e repassa eventos; o Presenter concentra a lógica de=
-=apresentação (qual estado mostrar, formatação, fluxos de tela) e conversa com o Model. Isso torna a=
-=lógica de tela testável sem interface gráfica.=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 28=
-
-=Aspecto MVC MVP (Model-View-Presenter)=
-=Quem trata a entrada Controller recebe a requisição/evento. A View repassa o evento ao Presenter.=
-=Acoplamento da View View pode observar o Model diretamente. View passiva; só conversa com o Presenter.=
-=Testabilidade Boa no controller/serviço. Excelente na lógica de apresentação=
-
-=(Presenter sem UI).=
-
-=Uso típico APIs e aplicações web no servidor. Aplicações cliente (Web SPA, Mobile).=
-=Nesta solução Backend: Controller (Lambda) + Model=
-
-=(serviço/repositório).=
-
-=Frontend opcional: Presenter gerencia estado=
-=de tela (lista, upload, erros).=
-
-=Tabela III.2: Comparação MVC x MVP (padrão arquitetural).=
-=Regra de ouro (Parte I): o Presenter do frontend pode esconder um botão ou desabilitar um campo para=
-=melhorar a experiência, mas isso nunca substitui a verificação no backend. Toda ação é revalidada pela API=
-=(RN-01 a RN-09).=
-=Recomendação: usar MVC em camadas (Controller → Service → Repository) no backend e, se o=
-=cliente crescer, MVP (ou variações como MVVM) apenas para organizar a interface.=
-=III.3 MVP (Produto Mínimo Viável) da solução=
-=O MVP de produto entrega o menor conjunto de funcionalidades que valida a proposta: guardar=
-=documentos de forma segura e barata para uso futuro pela IA.=
-=Dentro do MVP Fora do MVP (fases futuras)=
-=Cadastro/login com Cognito (JWT) Busca semântica e processamento de documentos pela IA=
-=Upload de documento por URL assinada (POST=
-=/documents)=
-
-=Notificações com consumidores do SNS=
-=Listagem dos próprios documentos (GET /documents) Perfis administrativos (RBAC) e compartilhamento=
-=Download por URL assinada (GET /documents/{id}) WAF, antivírus e versionamento do bucket=
-=Exclusão lógica (DELETE /documents/{id}) Interface avançada e painel de uso=
-=Lifecycle para Glacier IR após 365 dias Multi-região e disaster recovery=
-=CloudWatch: logs e alarmes básicos=
-=Tabela III.3: Escopo do MVP de produto.=
-=Fase Entregas Critério de pronto=
-=1 — Fundação CDK: Cognito, S3, DynamoDB, políticas IAM. Deploy reproduzível; testes de infraestrutura=
-
-=(RN-08, RN-09) passando.=
-
-=2 — API Quatro endpoints e regras RN-01 a RN-07. Testes de IDOR e de regressão no CI sem=
-
-=falhas.=
-
-=3 — Cliente mínimo Tela de login, lista, upload e exclusão. Fluxo completo de ponta a ponta com um=
-
-=usuário real.=
-
-=4 — Piloto Operação com alarmes e medição de custo. Zero acessos cruzados entre usuários; custo=
-=dentro da estimativa (~US$ 15,50/mês no 1o=
-=ano).=
-
-=Tabela III.4: Roteiro sugerido para o MVP.=
-=III.4 MCP (Model Context Protocol)=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 29=
-
-=O Model Context Protocol é um protocolo aberto que permite a aplicações de IA (clientes MCP) se=
-=conectarem a servidores que expõem ferramentas (tools), recursos e prompts. Como a solução=
-=existe para alimentar a IA com documentos, um servidor MCP é a forma natural de dar a um=
-=assistente acesso controlado a eles.=
-=Arquitetura proposta=
-=O servidor MCP (docs-mcp) é um cliente fino da mesma API: ele não acessa S3 nem DynamoDB=
-=diretamente e sempre envia o token do usuário ao API Gateway. Assim, todas as regras RN-01 a=
-=RN-09 continuam sendo aplicadas no backend, e o MCP não cria um caminho paralelo que contorne=
-=a segurança.=
-=Ferramenta MCP Chama a API Risco Mitigação=
-=list_documents GET /documents Baixo (somente=
-=leitura).=
-
-=Retorna só documentos ativos do usuário=
-=do token.=
-
-=get_document_download_=
-=url=
-
-=GET /documents/{id} Médio (gera URL=
-=temporária).=
-
-=URL de 5 minutos; id validado como UUID;=
-=404 para itens alheios.=
-
-=delete_document=
-=(opcional, desativada por=
-=padrão)=
-
-=DELETE=
-=/documents/{id}=
-
-=Alto (altera estado). Habilitar só com confirmação humana=
-=explícita; exclusão continua lógica.=
-
-=Tabela III.5: Ferramentas expostas pelo servidor MCP.=
-=// mcp/server.ts (modulo ESM; verifique a versao do @modelcontextprotocol/sdk)=
-=import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";=
-=import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";=
-=import { z } from "zod";=
-=const API = process.env.DOCS_API_URL!; // https://<api-id>.execute-api.<regiao>.amazonaws.com/v1=
-=const TOKEN = process.env.DOCS_ID_TOKEN!; // token do USUARIO (curta duracao), nunca credencial de servico=
-=async function call(path: string, init: RequestInit = {}) {=
-=const res = await fetch(`${API}${path}`, {=
-=...init,=
-=headers: { Authorization: TOKEN, "Content-Type": "application/json" },=
-=});=
-=if (!res.ok) throw new Error(`API respondeu ${res.status}`);=
-=return res.json();=
-=}=
-=const server = new McpServer({ name: "docs-mcp", version: "0.1.0" });=
-=server.registerTool(=
-="list_documents",=
-={ description: "Lista os documentos ativos do usuario autenticado", inputSchema: {} },=
-=async () => ({ content: [{ type: "text", text: JSON.stringify(await call("/documents")) }] }),=
-=);=
-=server.registerTool(=
-="get_document_download_url",=
-={=
-=description: "Gera uma URL temporaria (5 min) para baixar um documento do usuario",=
-=inputSchema: { documentId: z.string().uuid() },=
-=},=
-=async ({ documentId }) => ({=
-=content: [{ type: "text", text: JSON.stringify(await call(`/documents/${documentId}`)) }],=
-=}),=
-=);=
-=await server.connect(new StdioServerTransport());=
-
-
-=Listagem III.1: Servidor MCP mínimo (transporte stdio) sobre a API da solução.=
-=Considerações de segurança específicas de MCP=
-=• Identidade: o servidor usa o token do usuário; nunca uma credencial própria com acesso amplo.=
-=Em uso remoto, adotar OAuth com o Cognito e tokens de curta duração.=
-=Grupo TCC 2: Denis, Juliano, Beatriz Bicalho, Kauan, Luís Augusto, Gustavo Costa, Beatriz Vaz=
-
-=Página 30=
-
-=• Conteúdo do documento é entrada não confiável: um arquivo pode conter instruções=
-=maliciosas (prompt injection). O cliente de IA deve tratá-lo como dado, e a ferramenta de exclusão=
-=exige confirmação humana.=
-=• Menor privilégio: expor somente as ferramentas necessárias (leitura por padrão).=
-=• Validação: parâmetros das ferramentas validados (zod); a API revalida tudo no backend.=
-=• Auditoria: registrar no CloudWatch as chamadas e as negativas de acesso, com limites de taxa=
-=já fornecidos pelo throttling do API Gateway.=
-=Em síntese, MVC organiza o backend, MVP (Model-View-Presenter) organiza o cliente, o MVP de=
-=produto delimita a primeira entrega, e o MCP abre o acervo para a IA sem abrir mão do princípio que=
-=guia todo este trabalho: a segurança é imposta no backend.=
-====
+📚 Wiki de Implantação: Plataforma Educatech / Startup XYZ na AWS
+
+Esta wiki fornece um guia passo a passo para a implantação completa da arquitetura Serverless da aplicação Educatech / Startup XYZ na nuvem Amazon Web Services (AWS).
+
+📋 Sumário
+
+Visão Geral da Arquitetura
+
+Pré-requisitos e Ferramentas
+
+Estratégia de Segurança (Backend-First)
+
+Opção A: Implantação via AWS CloudFormation
+
+Opção B: Implantação via AWS CDK (TypeScript)
+
+Publicação e Configuração do Frontend
+
+Plano de Testes e Validação de Segurança
+
+Monitoramento, Maintenance e Estimativa de Custos
+
+1. Visão Geral da Arquitetura
+
+A solução utiliza uma topologia 100% serverless, garantindo alta disponibilidade, escala automática e baixo custo operacional.
+
+[ Usuário / Web App ] 
+         │
+         ├─── (1. Autenticação/JWT) ─────────► [ Amazon Cognito ]
+         │                                            │
+         ├─── (2. Requisições HTTP com JWT) ─────────┤
+         ▼                                            ▼
+[ AWS CloudFront ] ──► [ Amazon API Gateway (REST) ] ── (Valida JWT na Borda)
+                               │
+                               ▼
+                        [ AWS Lambda ]
+                       (Lógica de Negócio)
+                         │           │
+         ┌───────────────┘           └──────────────┐
+         ▼                                          ▼
+[ Amazon DynamoDB ]                       [ Amazon S3 (Documentos) ]
+(Metadados e Estado)                       - Bloqueio de Acesso Público
+                                           - Criptografia SSE-S3
+                                           - Transição Lifecycle para Glacier
+
+
+Componentes Chave:
+
+Amazon Cognito (User Pool): Gerencia cadastro, login, MFA e emissão de tokens JWT (ID Token).
+
+Amazon API Gateway (REST API): Expõe endpoints protegidos via CognitoUserPoolsAuthorizer e aplica regras de throttling.
+
+AWS Lambda (Node.js 20.x): Processa requisições de upload, listagem, busca e exclusão lógica.
+
+Amazon DynamoDB: Armazena metadados e status dos documentos (chave de partição: userId, chave de ordenação: documentId).
+
+Amazon S3: Armazena os arquivos físicos sob o prefixo privado de cada usuário (usuario-id/documento.pdf), com políticas de transição do ciclo de vida (S3 Glacier Instant Retrieval / Deep Archive).
+
+AWS WAFv2: Protege a API contra ataques comuns de camada web (OWASP Top 10).
+
+2. Pré-requisitos e Ferramentas
+
+Antes de iniciar a implantação, certifique-se de ter instalado e configurado em seu ambiente local:
+
+AWS CLI (versão 2.x) configurado com credenciais válidas:
+
+aws configure
+
+
+Node.js (v18.x ou v20.x) e npm / npx.
+
+Python 3.9+ (para execução dos scripts de apoio e deploy de frontend).
+
+AWS CDK CLI (caso escolha a implantação via CDK):
+
+npm install -g aws-cdk
+
+
+3. Estratégia de Segurança (Backend-First)
+
+Conforme a arquitetura de segurança proposta:
+
+Frontend não confiavel: Nenhuma regra de autorização ou validação de permissões é delegada ao navegador do usuário.
+
+Derivação estrita de identidade: O identificador do usuário (userId) é obrigatoriamente extraído das claims do token JWT (sub) validado pelo API Gateway e recebido no contexto do Lambda (event.requestContext.authorizer.claims.sub).
+
+Isolamento de Recursos (Mitigação de IDOR / OWASP A01): As consultas ao DynamoDB e o armazenamento no S3 utilizam o userId do token como partição. Qualquer tentativa de acessar dados de outro usuário retorna HTTP 404.
+
+4. Opção A: Implantação via AWS CloudFormation
+
+Esta abordagem utiliza a especificação declarativa contida no modelo educatech.yaml.
+
+Passo 1: Validar o Template
+
+aws cloudformation validate-template --template-body file://educatech.yaml
+
+
+Passo 2: Executar a Implantação da Stack
+
+Execute o comando de criação da stack especificando o ambiente (dev, staging ou prod):
+
+aws cloudformation deploy \
+  --template-file educatech.yaml \
+  --stack-name educatech-backend-dev \
+  --parameter-overrides Environment=dev \
+  --capabilities CAPABILITY_IAM CAPABILITY_NAMED_IAM \
+  --region us-east-2
+
+
+Passo 3: Obter as Saídas (Outputs)
+
+Após a conclusão do deploy, extraia as variáveis necessárias para o frontend:
+
+aws cloudformation describe-stacks \
+  --stack-name educatech-backend-dev \
+  --query "Stacks[0].Outputs" \
+  --output table \
+  --region us-east-2
+
+
+5. Opção B: Implantação via AWS CDK (TypeScript)
+
+Caso o repositório utilize a infraestrutura como código em CDK (lib/docs-stack.ts):
+
+Passo 1: Instalar Dependências
+
+npm install
+
+
+Passo 2: Inicializar o Ambiente CDK (Bootstrap)
+
+Executado apenas uma vez por conta/região na AWS:
+
+npx cdk bootstrap aws://SEU_ACCOUNT_ID/us-east-2
+
+
+Passo 3: Sintetizar e Implantar
+
+# Verifica os recursos que serão gerados
+npx cdk synth
+
+# Realiza o deploy na conta AWS
+npx cdk deploy DocsStack --require-approval broadening
+
+
+6. Publicação e Configuração do Frontend
+
+O frontend da aplicação Educatech é composto por arquivos estáticos (index.html, app.js, styles.css e config.js).
+
+Passo 1: Gerar o Arquivo config.js Real
+
+Método 1: Automático (Recomendado)
+
+Execute o script de automação fornecido no repositório:
+
+python3 tools/deploy_frontend.py deploy --stack educatech-backend-dev --region us-east-2
+
+
+Método 2: Preenchimento Manual
+
+Edite o arquivo config.js na raiz da aplicação web preenchendo os IDs retornados pelos Outputs do CloudFormation / CDK:
+
+// config.js - Arquivo estático público no navegador
+window.EDUCATECH_CONFIG = Object.freeze({
+  userPoolId: 'us-east-2_AbCdEfGhI',
+  clientId: '1h2j3k4l5m6n7o8p9q0r1s2t3u',
+  apiEndpoint: 'https://abc123xyz.execute-api.us-east-2.amazonaws.com/dev',
+  environment: 'dev'
+});
+
+
+⚠️ Atenção: Nunca insira credenciais de acesso (Secret Key, senhas ou chaves privadas) no arquivo config.js.
+
+Passo 2: Sincronizar Arquivos com o Bucket S3 do Frontend
+
+# Obtenha o nome do bucket a partir dos Outputs
+BUCKET_NAME=$(aws cloudformation describe-stacks \
+  --stack-name educatech-backend-dev \
+  --query "Stacks[0].Outputs[?OutputKey=='FrontendS3Bucket'].OutputValue" \
+  --output text)
+
+# Envie os arquivos estáticos para o S3
+aws s3 sync . s3://$BUCKET_NAME/ \
+  --exclude "*" \
+  --include "index.html" \
+  --include "app.js" \
+  --include "config.js" \
+  --include "styles.css" \
+  --delete
+
+
+Passo 3: Invalidar Cache do CloudFront (Opcional)
+
+Para garantir que as atualizações cheguem imediatamente aos usuários:
+
+DISTRIBUTION_ID=$(aws cloudfront list-distributions \
+  --query "DistributionList.Items[?Origins.Items[0].DomainName=='$BUCKET_NAME.s3.amazonaws.com'].Id" \
+  --output text)
+
+aws cloudfront create-invalidation \
+  --distribution-id $DISTRIBUTION_ID \
+  --paths "/*"
+
+
+7. Plano de Testes e Validação de Segurança
+
+Para homologar a implantação, realize os seguintes testes funcionais e de segurança:
+
+Teste 1: Autenticação e Fluxo do Cognito
+
+Cadastre um novo usuário pelo formulário web.
+
+Verifique o envio do código de confirmação por e-mail.
+
+Realize o login e confirme se o token JWT é armazenado com segurança no sessionStorage.
+
+Teste 2: Isolamento de Dados e Mitigação IDOR (OWASP A01)
+
+Execute chamadas diretas via curl simulando um atacante tentando acessar um recurso de outro usuário:
+
+# 1. Tentar listar documentos sem token -> Esperado: HTTP 401
+curl -i -X GET "https://<api-id>.execute-api.us-east-2.amazonaws.com/dev/documents"
+
+# 2. Tentar acessar um ID de documento pertencente ao Usuário A usando a chave do Usuário B -> Esperado: HTTP 404
+curl -i -X GET "https://<api-id>.execute-api.us-east-2.amazonaws.com/dev/documents/<document-id-usuario-A>" \
+  -H "Authorization: <JWT_TOKEN_USUARIO_B>"
+
+
+Teste 3: Exclusão Lógica e Retenção (RN-04 / RN-05)
+
+Execute a requisição DELETE /documents/{id}.
+
+Verifique se o registro no DynamoDB foi atualizado para status = 'DELETED'.
+
+Confirme que o arquivo no bucket S3 permanece intacto para processamento futuro de IA, porém não é mais retornado na API de listagem do usuário.
+
+8. Monitoramento, Maintenance e Estimativa de Custos
+
+Alarmes do CloudWatch Integrados:
+
+API Gateway 5xx Errors: Dispara alerta quando ocorrem mais de 5 erros de servidor em 5 minutos.
+
+Lambda Errors: Monitora exceções não tratadas nas funções de upload e processamento.
+
+Resumo Estimado de Custos (Base: 50.000 requisições/mês):
+
+Serviço
+
+Custo Mensal Estimado (USD)
+
+AWS Lambda
+
+~$0.25
+
+Amazon API Gateway
+
+~$1.45
+
+Amazon DynamoDB (On-Demand)
+
+~$0.10
+
+Amazon S3 (Standard + Glacier)
+
+~$13.00 (varia conforme volume armazenado)
+
+Amazon Cognito
+
+Categoria gratuita (até 50.000 MAUs)
+
+Total Estimado:
+
+~$14.80 / mês
+
+Wiki mantida pela equipe Educatech / Startup XYZ.
